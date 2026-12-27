@@ -5,6 +5,7 @@
 - [Tổng quan](#tổng-quan)
 - [Cấu trúc thư mục](#cấu-trúc-thư-mục)
 - [Phần tự hiểu và gợi ý](#phần-tự-hiểu-và-gợi-ý)
+- [Thang bo góc](#thang-bo-góc)
 - [Dữ liệu](#dữ-liệu)
 - [API](#api)
 - [Lưu và gộp thay đổi](#lưu-và-gộp-thay-đổi)
@@ -80,6 +81,25 @@ Tất cả là luật viết tay chạy trong trình duyệt, không gọi dịc
 **Nhắc nhở.** `Remind.due(ngày, phút)` trả những gì tới giờ, `Remind.tick()` chạy mỗi 20 giây. Khoá đã nhắc nằm trong `localStorage`, nên mở nhiều tab vẫn chỉ nhắc một lần.
 
 **Sao kê.** `Import.xlsx` tự mở file zip bằng `DecompressionStream`. `Import.guessCols` tìm dòng tiêu đề trong 40 dòng đầu, không có thì đoán từ nội dung các cột. Trùng được xét theo ngày, chiều và số tiền, tính cả số lần xuất hiện.
+
+## Thang bo góc
+
+Đừng gõ số px. Mọi cỡ tính từ `--r` (người dùng chỉnh, 4 đến 32), mỗi bậc hơn kém nhau √φ ≈ 1,272, cách một bậc là φ ≈ 1,618. φ được chọn để các cỡ cách đều nhau, không phải vì có bằng chứng là nó đẹp hơn.
+
+| Biến | Khi `--r` = 20 | Dùng cho |
+|---|---|---|
+| `--r-xl` | 32 | Hộp thoại, thanh menu điện thoại |
+| `--r-l` | 25 | Ô ảnh lớn: Side Quest, Vision, Top |
+| `--r-b` | 20 | Thẻ, bảng |
+| `--r-m` | 16 | Khối trong thẻ, ô ngày |
+| `--r-s` | 12 | Ô nhập, dòng danh sách |
+| `--r-xs` | 10 | Nhãn, ảnh nhỏ |
+| `--r-2xs` | 8 | Việc trong ô lịch |
+| `--r-3xs` | 5 | Chấm, cột biểu đồ |
+
+- Khối nằm sát mép khối khác: `max(var(--r-3xs), calc(<bán kính ngoài> - <khoảng cách>))`, để hai đường cong đồng tâm.
+- Kèm `corner-shape: var(--cs)` để có góc cong mềm. Trình duyệt có hỗ trợ thì bán kính tự tăng 14%, chưa hỗ trợ (Safari, Firefox) thì là góc tròn thường.
+- Nút, thanh chọn: `99px`. Hình tròn: `50%`. Hai loại này không kèm `corner-shape`.
 
 ## Dữ liệu
 

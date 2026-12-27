@@ -64,7 +64,7 @@
 .study-err { grid-column: 1 / -1; color: var(--bad); font-weight: 500; }
 .study-err:empty { display: none; }
 .study-list { display: grid; gap: 16px; }
-.study-day header { display: flex; justify-content: space-between; gap: 12px; padding: 5px 12px; background: var(--soft); border-radius: 8px; }
+.study-day header { display: flex; justify-content: space-between; gap: 12px; padding: 5px 12px; background: var(--soft); border-radius: var(--r-2xs); corner-shape: var(--cs); }
 .study-day ul { list-style: none; margin: 0; padding: 0; }
 .study-day li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 5px 6px 5px 12px; border-bottom: 1px solid var(--line); }
 .study-day li:last-child { border-bottom: 0; }

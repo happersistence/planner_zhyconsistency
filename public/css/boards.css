@@ -12,13 +12,13 @@
 /* ---------- Vision Board ---------- */
 .vision-scroll { overflow-x: auto; min-width: 0; margin: 0 -12px; padding: 4px 12px 30px; }
 .vision-board { container-type: inline-size; min-width: 860px; max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.vision-block { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 7px; background: var(--solid); border-radius: 22px; }
+.vision-block { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 7px; background: var(--solid); border-radius: var(--r-l); corner-shape: var(--cs); }
 .vision-block.is-mid { background: var(--soft); } .is-mid .vision-cell.is-area { background: var(--solid); }
-.vision-cell { position: relative; aspect-ratio: 1; min-width: 0; overflow: hidden; border-radius: 15px; background: var(--field); font-size: clamp(12px, 1.25cqi, 13.5px); line-height: 1.3; transition: background .2s; }
+.vision-cell { position: relative; aspect-ratio: 1; min-width: 0; overflow: hidden; border-radius: var(--r-m); corner-shape: var(--cs); background: var(--field); font-size: clamp(12px, 1.25cqi, 13.5px); line-height: 1.3; transition: background .2s; }
 .vision-cell.is-area { background: var(--soft); }
 .vision-cell.is-center { background: var(--mid); }
 
-.vision-main { position: absolute; inset: 0; width: 100%; height: 100%; display: grid; place-items: center; padding: 5px; border: 0; background: none; border-radius: inherit; text-align: center; }
+.vision-main { position: absolute; inset: 0; width: 100%; height: 100%; display: grid; place-items: center; padding: 5px; border: 0; background: none; border-radius: inherit; corner-shape: inherit; text-align: center; }
 .vision-main:focus-visible { outline-offset: -3px; }
 .vision-main:hover { background: oklch(0.6 0.08 var(--h) / .09); }
 .vision-main > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; transition: opacity .25s, filter .25s; }
@@ -32,7 +32,7 @@
 .is-center .vision-text { -webkit-line-clamp: 4; line-clamp: 4; }
 
 /* Có hình: hình phủ ô, chữ nằm trên dải sáng ở đáy */
-.has-img .vision-label { position: absolute; left: 0; right: 0; bottom: 0; margin: 4px; width: auto; max-width: none; padding: 3px 5px; border-radius: 13px; background: oklch(1 0 0 / .82); }
+.has-img .vision-label { position: absolute; left: 0; right: 0; bottom: 0; margin: 4px; width: auto; max-width: none; padding: 3px 5px; border-radius: var(--r-s); corner-shape: var(--cs); background: oklch(1 0 0 / .82); }
 .has-img .vision-text { -webkit-line-clamp: 2; line-clamp: 2; }
 
 .vision-check { width: 20px; height: 20px; }
@@ -51,13 +51,13 @@
 
 /* ---------- Side Quest ---------- */
 .quest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 14px; }
-.quest-tile { position: relative; min-width: 0; min-height: 190px; display: grid; overflow: hidden; background: var(--fill); border: 1px solid var(--rim); box-shadow: var(--lift); border-radius: 24px; transition: background .25s, scale .3s var(--spring); }
+.quest-tile { position: relative; min-width: 0; min-height: 190px; display: grid; overflow: hidden; background: var(--fill); border: 1px solid var(--rim); box-shadow: var(--lift); border-radius: var(--r-l); corner-shape: var(--cs); transition: background .25s, scale .3s var(--spring); }
 .quest-tile:active { scale: .97; }
 .quest-tile.is-done { background: var(--soft); }
-.quest-main { display: flex; flex-direction: column; justify-content: center; gap: 10px; width: 100%; min-width: 0; padding: 44px 14px 18px; border: 0; background: none; border-radius: inherit; text-align: center; }
+.quest-main { display: flex; flex-direction: column; justify-content: center; gap: 10px; width: 100%; min-width: 0; padding: 44px 14px 18px; border: 0; background: none; border-radius: inherit; corner-shape: inherit; text-align: center; }
 .quest-main:focus-visible { outline-offset: -4px; }
 .quest-tile:not(.is-done):hover { background: var(--tint); }
-.quest-main > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 25%; border-radius: 17px; }
+.quest-main > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 25%; border-radius: var(--r-m); corner-shape: var(--cs); }
 .quest-tile.has-img .quest-main { justify-content: flex-start; padding: 8px 8px 12px; }
 .quest-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; overflow-wrap: anywhere; white-space: pre-line; font: 600 15px/1.4 var(--display); }
 .has-img .quest-text { -webkit-line-clamp: 3; line-clamp: 3; }
@@ -67,7 +67,7 @@
 .quest-tools .ibtn { background: var(--solid); border: 1px solid var(--line); }
 .quest-tools .ibtn:hover { background: var(--soft); }
 .quest-tile:hover .quest-tools, .quest-tile:focus-within .quest-tools { opacity: 1; }
-.quest-add { min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1.5px dashed var(--bar); border-radius: 24px; background: var(--tint); color: var(--deep); font-weight: 600; }
+.quest-add { min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1.5px dashed var(--bar); border-radius: var(--r-l); corner-shape: var(--cs); background: var(--tint); color: var(--deep); font-weight: 600; }
 .quest-add:hover { background: var(--soft); }
 .quest-add .ico { width: 24px; height: 24px; }
 .quest-empty { display: grid; justify-items: center; gap: 6px; }

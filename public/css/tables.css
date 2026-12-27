@@ -28,7 +28,7 @@
 .tables-err { color: var(--bad); }
 .tables-err:empty { display: none; }
 .tables-types { display: flex; flex-wrap: wrap; gap: 6px; }
-.tables-types label { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--solid); cursor: pointer; }
+.tables-types label { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border: 1px solid var(--line); border-radius: var(--r-xs); corner-shape: var(--cs); background: var(--solid); cursor: pointer; }
 .tables-types label:has(:checked) { background: var(--soft); border-color: var(--bar); font-weight: 600; }
 .tables-types input { accent-color: var(--deep); margin: 0; }
 .dlg .row .btn:disabled { opacity: .5; cursor: default; }
@@ -48,9 +48,9 @@
 .expense-msg { display: grid; min-height: 42px; }
 .expense-msg strong { font-size: 16px; }
 .expense-msg span { color: var(--ink2); font-size: 13px; }
-.expense-msg.near { background: var(--soft); border-radius: 8px; padding: 6px 10px; }
+.expense-msg.near { background: var(--soft); border-radius: var(--r-2xs); corner-shape: var(--cs); padding: 6px 10px; }
 .expense-msg.near span { color: var(--ink); }
-.expense-msg.over { background: var(--badsoft); border-radius: 8px; padding: 6px 10px; }
+.expense-msg.over { background: var(--badsoft); border-radius: var(--r-2xs); corner-shape: var(--cs); padding: 6px 10px; }
 .expense-msg.over strong { color: var(--bad); }
 .expense-msg.over span { color: var(--ink); }
 

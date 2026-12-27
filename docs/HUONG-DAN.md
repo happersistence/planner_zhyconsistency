@@ -275,6 +275,8 @@ Bấm **Giao diện** ở góc phải mỗi trang. Mọi thay đổi chỉ là x
 
 **Nền màu.** Cũng ở mục đó: kéo **Độ đậm màu nền** xuống để trang nhạt hơn, hoặc bấm **Tự pha màu** để chọn 2 hay 3 màu, đổ dải thẳng hoặc loang mềm. Màu tự pha quá tối thì planner phủ nhạt bớt ở chế độ sáng để chữ vẫn đọc được.
 
+**Bo góc.** Kéo **Giao diện → Thẻ, màu, chuyển động → Bo góc**. Thẻ, hộp, ô nhập, ô lịch và ảnh đổi theo cùng một tỉ lệ, khối nhỏ bo ít hơn khối lớn. Nút và thanh chọn luôn tròn hai đầu.
+
 ### Thêm hình, sticker, font
 
 | Loại | File nhận | Nên chọn | Tìm ở đâu |

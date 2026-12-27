@@ -2,7 +2,7 @@
 .review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; }
 .review-grid section { display: grid; grid-template-rows: auto 1fr; gap: 8px; min-width: 0; }
 .review-highlights { grid-column: 1 / -1; }
-textarea.review-paper { --rule: 26px; --rows: 10; min-height: calc(var(--rule) * var(--rows) + 18px); padding: 14px 18px; line-height: var(--rule); font-size: 15px; border-radius: var(--r); font-family: var(--hand); background: var(--solid); }
+textarea.review-paper { --rule: 26px; --rows: 10; min-height: calc(var(--rule) * var(--rows) + 18px); padding: 14px 18px; line-height: var(--rule); font-size: 15px; border-radius: var(--r-b); corner-shape: var(--cs); font-family: var(--hand); background: var(--solid); }
 .review-highlights textarea.review-paper { --rows: 9; }
 
 /* Yearly Goals */
@@ -46,7 +46,7 @@ textarea.review-paper { --rule: 26px; --rows: 10; min-height: calc(var(--rule) *
 .finance-status { display: grid; gap: 4px; align-content: start; min-height: 124px; }
 .finance-now { font: 700 28px/1.25 var(--display); overflow-wrap: anywhere; }
 .finance-reached { display: flex; align-items: center; gap: 5px; color: var(--deep); font-weight: 600; }
-.finance-notarget { color: var(--ink2); background: var(--tint); border-radius: 8px; padding: 7px 10px; }
+.finance-notarget { color: var(--ink2); background: var(--tint); border-radius: var(--r-2xs); corner-shape: var(--cs); padding: 7px 10px; }
 .finance-auto { display: grid; gap: 4px; }
 .finance-auto label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; } .finance-auto input { margin-top: 1px; }
 .finance-autosum { display: flex; justify-content: space-between; gap: 10px; padding-left: 26px; }

@@ -161,7 +161,7 @@ const Look = (() => {
       const wallBtn = (x, name, del) => h('span', { class: 'look-cell' }, h('button', { type: 'button', class: 'look-wall', 'aria-pressed': String(x.k === 'img' ? x.url === w.url : same(x, w)), 'aria-label': `Hình nền ${name}`, onclick: () => { if (x.k !== 'img' || x.url !== w.url) setWall(x); } },
         h('i', { style: { background: bgOf(x) || 'linear-gradient(120deg, oklch(0.93 0.05 var(--h)), oklch(0.87 0.09 var(--h)) 60%, oklch(0.88 0.08 calc(var(--h) + 40)))' } }), h('span', {}, name)), del);
       const themeBtn = (name, t, del) => { const x = { ...BASE, ...t }; return h('span', { class: 'look-cell' }, h('button', { type: 'button', class: `look-theme${x.dark === 'on' ? ' night' : ''}`, 'aria-pressed': String(same(core(x), core(l))), style: { background: bgOf(x.wall) && bgOf(x.wall) !== 'none' ? bgOf(x.wall) : 'var(--mid)' }, onclick: () => { const h_ = t.hue ?? l.hue; draft.l = { ...x }; if (h_ != null) draft.l.hue = h_; set({}); } },
-        h('span', { style: { fontFamily: famOf(x.head || x.font), borderRadius: `${x.radius / 2}px`, '--op': `${x.solid}%` } }, name)), del); };
+        h('span', { style: { fontFamily: famOf(x.head || x.font), borderRadius: `${x.radius / 1.618}px`, '--op': `${x.solid}%` } }, name)), del); };
       const name = h('input', { type: 'text', placeholder: 'Đặt tên bộ này', 'aria-label': 'Tên bộ giao diện', maxlength: 24 });
       const mix = (patch) => setWall({ ...draft.l.wall, ...patch });
       return [
