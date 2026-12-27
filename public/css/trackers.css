@@ -28,11 +28,11 @@
 .habit-name > div { display: flex; align-items: center; gap: 2px; }
 .habit-name input { flex: 1; width: 0; text-overflow: ellipsis; font-weight: 500; }
 .habit-grid .habit-pct { min-width: 64px; white-space: nowrap; }
-.habit-tick { display: grid; place-items: center; width: 30px; height: 30px; margin: auto; padding: 0; border: 1.5px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); }
+.habit-tick { display: grid; place-items: center; width: 30px; height: 30px; margin: auto; padding: 0; border: 1.5px solid oklch(0.8 0.01 300); border-radius: 50%; background: #fff; color: #fff; }
 .habit-tick .ico { opacity: 0; }
 .habit-tick { transition: scale .25s var(--spring); }
 .habit-tick:hover:not(:disabled) { border-color: var(--bar); }
-.habit-tick[aria-pressed=true] { background: var(--mid); border-color: var(--bar); }
+.habit-tick[aria-pressed=true] { background: var(--accent); border-color: var(--accent); }
 .habit-tick[aria-pressed=true] .ico { opacity: 1; }
 .habit-tick:disabled { background: var(--tint); border-color: transparent; cursor: default; }
 .habit-tick:disabled[aria-pressed=true] { opacity: .5; }
@@ -50,7 +50,7 @@
 .study-goal { display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .study-goal input { width: 72px; text-align: right; }
 .study-timer { display: grid; gap: 12px; }
-.study-clock { font: 700 58px/1.1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--deep); }
+.study-clock { font: 700 58px/1.1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .study-clock.idle { color: var(--ink2); }
 .study-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .study-form label { display: grid; gap: 3px; align-content: start; }

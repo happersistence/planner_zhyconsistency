@@ -105,6 +105,3 @@ function svgIcon(cls, layers) {
 }
 const icon = (name) => svgIcon('ico', [ICONS[name]]);
 const art = (name, cls = '', style = '') => { const s = svgIcon(`art ${cls}`, [ART[name][0], ART[name][cls === 'mini' ? 1 : 2]]); s.style.cssText = style; return s; };
-/* Rải icon: [trái %, trên %, cỡ px, độ nghiêng, lớp xa (nhoè)]. Tránh góc trên trái vì tiêu đề nằm ở đó */
-const SPOTS = [[70, -5, 330, 12, 0], [88, 40, 250, -14, 0], [44, 64, 290, 10, 0], [16, 74, 210, -16, 0], [57, 26, 150, -10, 1], [30, 34, 170, 14, 1], [76, 76, 190, 16, 1], [-3, 30, 200, 10, 1], [46, 3, 90, -18, 1], [92, 12, 90, 20, 1]];
-const scatter = (names) => SPOTS.map(([x, y, size, r, far], i) => art(names[i % names.length], far ? 'far' : '', `left:${x}%;top:${y}%;width:${size}px;rotate:${r}deg`));

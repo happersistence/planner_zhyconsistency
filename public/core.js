@@ -170,22 +170,31 @@ const HUES = { 'Hồng': 355, 'San hô': 25, 'Cam': 52, 'Vàng': 85, 'Chanh': 11
 
 /* id: [tên, hue mặc định, chọn thời gian: null|'year'|'month'] */
 const SECTIONS = {
-  home: ['Home', 355, null], review: ['Year in Review', 275, 'year'], vision: ['Vision Board', 62, 'year'],
-  goals: ['Yearly Goals', 5, 'year'], finance: ['Financial Goals', 145, 'year'], quest: ['Side Quest of the Year', 228, 'year'],
-  overview: ['Yearly Overview', 85, 'year'], month: ['New Month Things', 285, 'month'],
-  almanac: ['Lịch Hoàng Đạo', 130, 'month'], tarot: ['Tarot mỗi ngày', 320, 'month'], habit: ['Habit Tracker', 205, 'month'],
-  content: ['Content', 245, null], syllabus: ['Syllabus Adjustment', 40, null], study: ['Study Time Tracker', 168, 'month'],
-  expense: ['Expense Tracker', 52, 'month'],
+  home: ['Home', 355, null], tarot: ['Tarot mỗi ngày', 355, 'month'],
+  month: ['New Month Things', 285, 'month'], overview: ['Yearly Overview', 285, 'year'], almanac: ['Lịch Hoàng Đạo', 285, 'month'],
+  goals: ['Yearly Goals', 40, 'year'], vision: ['Vision Board', 40, 'year'], quest: ['Side Quest of the Year', 40, 'year'], review: ['Year in Review', 40, 'year'],
+  habit: ['Habit Tracker', 245, 'month'], study: ['Study Time Tracker', 245, 'month'], syllabus: ['Syllabus Adjustment', 245, null], content: ['Content', 245, null],
+  expense: ['Expense Tracker', 155, 'month'], finance: ['Financial Goals', 155, 'year'],
 };
+/* 5 nhóm trên thanh tab: tên, icon, các trang [id, nhãn ngắn trên thanh phân đoạn] */
+const GROUPS = [
+  { name: 'Hôm nay', art: 'house-line', pages: [['home', 'Tổng quan'], ['tarot', 'Tarot']] },
+  { name: 'Lịch', art: 'calendar-dots', pages: [['month', 'Tháng'], ['overview', 'Năm'], ['almanac', 'Hoàng đạo']] },
+  { name: 'Mục tiêu', art: 'target', pages: [['goals', 'Goals'], ['vision', 'Vision'], ['quest', 'Side Quest'], ['review', 'Review']] },
+  { name: 'Rèn luyện', art: 'check-circle', pages: [['habit', 'Habit'], ['study', 'Study'], ['syllabus', 'Syllabus'], ['content', 'Content']] },
+  { name: 'Tiền', art: 'wallet', pages: [['expense', 'Chi tiêu'], ['finance', 'Mục tiêu tiền']] },
+];
+const groupOf = (sec) => GROUPS.find((g) => g.pages.some(([id]) => id === sec));
 const hueOf = (sec) => peek('settings')?.hues?.[sec] ?? SECTIONS[sec][1];
 
 function pickColour(sec) {
   const gap = (x) => { const g = Math.abs(x - hueOf(sec)) % 360; return Math.min(g, 360 - g); };
   const near = Object.values(HUES).sort((x, y) => gap(x) - gap(y))[0];
-  const d = dialog(`Chọn màu cho ${SECTIONS[sec][0]}`, h('div', { class: 'huepick' }, Object.entries(HUES).map(([name, hue]) =>
+  const g = groupOf(sec);
+  const d = dialog(`Chọn màu cho nhóm ${g.name}`, h('div', { class: 'huepick' }, Object.entries(HUES).map(([name, hue]) =>
     h('button', { type: 'button', style: { '--h': hue }, 'aria-pressed': String(hue === near), onclick: () => {
-      (get('settings').hues ??= {})[sec] = hue; save('settings'); d.close(); render();
-    } }, h('span', { class: 'tile' }, art(SECTION_ART[sec][0])), name))));
+      const hues = (get('settings').hues ??= {}); g.pages.forEach(([id]) => { hues[id] = hue; }); save('settings'); d.close(); render();
+    } }, h('span', { class: 'tile' }, art(g.art, 'mini')), name))));
 }
 
 /* ---------- Dialog ---------- */
@@ -275,9 +284,18 @@ function stepper(label, prev, next) {
 }
 function periodPicker(kind) {
   const go = (y, m) => { if (y < 2000 || y > 2100) return; ui.y = y; ui.m = m; saveUi(); render(); };
-  return h('div', { class: 'period' }, stepper(String(ui.y), () => go(ui.y - 1, ui.m), () => go(ui.y + 1, ui.m)),
-    kind === 'month' && h('div', { class: 'months', role: 'group', 'aria-label': 'Chọn tháng' }, Array.from({ length: 12 }, (_, i) =>
-      h('button', { type: 'button', 'aria-pressed': String(ui.m === i + 1), class: today().y === ui.y && today().m === i + 1 ? 'now' : '', onclick: () => go(ui.y, i + 1) }, `T${i + 1}`))));
+  if (kind === 'year') return stepper(String(ui.y), () => go(ui.y - 1, ui.m), () => go(ui.y + 1, ui.m));
+  const step = (n) => { const k = ui.y * 12 + ui.m - 1 + n; go(Math.floor(k / 12), (k % 12) + 1); };
+  return stepper(h('button', { type: 'button', class: 'period-open', 'aria-haspopup': 'dialog', onclick: () => pickMonth(go) }, `Tháng ${ui.m}, ${ui.y}`), () => step(-1), () => step(1));
+}
+function pickMonth(go) {
+  let y = ui.y;
+  const t = today(), pick = (yy, m) => { d.close(); go(yy, m); };
+  const move = (n) => { y = clamp(y + n, 2000, 2100); grid.refresh(); };
+  const grid = live(() => [stepper(String(y), () => move(-1), () => move(1)),
+    h('div', { class: 'months', role: 'group', 'aria-label': 'Chọn tháng' }, Array.from({ length: 12 }, (_, i) =>
+      h('button', { type: 'button', 'aria-pressed': String(ui.y === y && ui.m === i + 1), class: t.y === y && t.m === i + 1 ? 'now' : '', onclick: () => pick(y, i + 1) }, `Tháng ${i + 1}`)))]);
+  const d = dialog('Chọn tháng', grid, h('footer', {}, btn('Về tháng này', () => pick(t.y, t.m))));
 }
 
 /* ---------- Số liệu dùng chung giữa các trang ---------- */
@@ -323,23 +341,24 @@ function render() {
   const y = same ? scrollY : 0;
   document.body.style.setProperty('--h', hueOf(sec));
   document.body.dataset.section = sec;
-  if (!same) document.getElementById('scene').replaceChildren(...scatter(SECTION_ART[sec]));
   page.classList.toggle('enter', !same);
   document.title = sec === 'home' ? 'My Planner' : `${SECTIONS[sec][0]} | My Planner`;
+  const group = groupOf(sec);
+  group.last = sec;
+  // Bấm nhóm khác thì về trang xem gần nhất của nhóm đó, bấm nhóm đang mở thì về trang đầu
   document.getElementById('nav').replaceChildren(
-    h('div', { class: 'index' }, Object.keys(SECTIONS).map((id) => h('a', { href: `#/${id}`, style: { '--h': hueOf(id) }, 'aria-current': id === sec ? 'page' : null }, h('span', { class: 'tile' }, art(SECTION_ART[id][0], 'mini')), SECTIONS[id][0]))),
+    h('div', { class: 'tabs' }, GROUPS.map((g) => h('a', { href: `#/${(g !== group && g.last) || g.pages[0][0]}`, style: { '--h': hueOf(g.pages[0][0]) }, 'aria-current': g === group ? 'true' : null }, art(g.art, 'mini'), h('span', {}, g.name)))),
     h('div', { id: 'savestate', title: dataDir && `Dữ liệu nằm ở ${dataDir}` }));
   let body;
   try { body = PAGES[sec](); } catch (e) { console.error(e); body = h('p', { class: 'empty' }, `Trang này bị lỗi: ${e.message}`); }
-  const head = sec === 'home' ? null : h('header', { class: 'pagehead' },
-    h('div', {}, h('h1', {}, SECTIONS[sec][0]), SECTIONS[sec][2] && periodPicker(SECTIONS[sec][2])),
-    h('button', { type: 'button', class: 'emblem', 'aria-label': 'Đổi màu của trang này', title: 'Đổi màu', onclick: () => pickColour(sec) }, h('span', { class: 'tile' }, art(SECTION_ART[sec][0]))));
+  const head = h('header', { class: 'pagehead' },
+    h('nav', { class: 'seg', 'aria-label': `Các trang trong nhóm ${group.name}` }, group.pages.map(([id, label]) => h('a', { href: `#/${id}`, 'aria-current': id === sec ? 'page' : null }, label))),
+    h('div', { class: 'pagetitle' }, sec === 'home' ? PAGES.homeTitle() : h('h1', {}, SECTIONS[sec][0]),
+      SECTIONS[sec][2] && periodPicker(SECTIONS[sec][2]),
+      h('button', { type: 'button', class: 'swatch', 'aria-label': `Đổi màu nhóm ${group.name}`, title: 'Đổi màu', onclick: () => pickColour(sec) })));
   page.replaceChildren(...[head, body].flat(9).filter((x) => x != null && x !== false));
   growAll(page);
   scrolls.forEach(([k, l, t]) => { const e = page.querySelector(`[data-scroll="${k}"]`); if (e) { e.scrollLeft = l; e.scrollTop = t; } });
-  // Màn hình hẹp: mục lục là dải ngang, kéo tab đang mở vào tầm nhìn
-  const strip = document.querySelector('.index'), cur = strip.querySelector('[aria-current]');
-  strip.scrollLeft = cur.offsetLeft - strip.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2;
   scrollTo(0, y);
   drawn = sec;
   drawnDay = JSON.stringify(today());
@@ -347,13 +366,6 @@ function render() {
 }
 
 function wireTips() {
-  // Viền sáng của thẻ kính đi theo con trỏ
-  addEventListener('pointermove', (e) => {
-    const c = e.target.closest?.('.card, .home-panel, .quest-tile');
-    if (!c) return;
-    const r = c.getBoundingClientRect();
-    c.style.setProperty('--mx', `${e.clientX - r.left}px`); c.style.setProperty('--my', `${e.clientY - r.top}px`);
-  }, { passive: true });
   const tip = document.getElementById('tip');
   const show = (e) => {
     const t = e.target.closest?.('[data-tip]');

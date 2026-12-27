@@ -159,7 +159,7 @@ const Fate = (() => {
   /* ---------- Dải trên trang Home ---------- */
   function homeStrip() {
     const { y, m, d } = today(), x = day(y, m, d), r = drawnOn(y, m, d), k = r && Tarot.card(r.card);
-    const open = (sec) => h('a', { href: `#/${sec}`, 'aria-label': `Mở ${SECTIONS[sec][0]}`, onclick: () => { ui.y = y; ui.m = m; saveUi(); } }, r || sec === 'almanac' ? 'Mở' : 'Rút lá');
+    const open = (sec) => h('a', { href: `#/${sec}`, 'aria-label': `Mở ${SECTIONS[sec][0]}`, onclick: () => { ui.y = y; ui.m = m; saveUi(); } }, r || sec === 'almanac' ? 'Mở' : 'Rút lá', icon('right'));
     return h('div', { class: 'home-fate' },
       h('section', { class: 'home-panel', style: { '--h': hueOf('almanac') } }, h('header', {}, h('h2', {}, 'Hôm nay ngày gì'), open('almanac')),
         h('div', { class: 'row' }, badge(x), h('span', { class: 'muted' }, `Âm lịch ${lunarText(x.lunar)}, ngày ${x.day}`)),
