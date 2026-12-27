@@ -33,7 +33,7 @@
   - Bấm hoặc kéo trên chỗ trống để thêm việc mới. Việc mới xếp giờ được gợi ý dài 1 tiếng rưỡi, đổi được trong ô Kết thúc. Trên điện thoại thì chạm vào việc rồi chọn giờ.
   - Kéo một việc lặp thì chỉ đổi lần đó. Đổi giờ trong hộp sửa thì áp dụng từ ngày đó về sau.
   - **Lịch riêng theo màu:** có sẵn Atlanta, Sự kiện, Dạy học, Daily Routine. Bấm **Tạo, sửa lịch** để thêm lịch, đổi tên, chọn màu. Bấm vào một việc rồi chọn lịch cho nó. Bấm tên lịch ở đầu trang để ẩn hoặc hiện. Việc đã gắn lịch chỉ hiện ở trang Lịch và trang Hôm nay, không hiện ở trang Tháng.
-  - Đây là lịch riêng của planner, không nối với tài khoản Google.
+  - **Nối Google Calendar:** bấm **Nối Google Calendar** ở đầu trang Lịch, dán link iCal của từng lịch. Nhiều tài khoản dùng chung được. Xem cách lấy link ở phần [Google Calendar](#google-calendar).
 - **Năm** hiện cả 12 tháng, dùng để đánh dấu ngày đáng nhớ.
 
 ## Nhật ký
@@ -52,7 +52,7 @@ Mỗi bài có thể bình luận và thả cảm xúc. Nút hình thùng rác t
 
 - **Goals:** mục tiêu năm, chia thành các bước nhỏ.
 - **Vision:** bảng 9 × 9 ô, một mục tiêu lớn ở giữa toả ra 8 nhánh.
-- **Side Quest:** những việc muốn thử trong năm, có thể gắn ảnh.
+- **Side Quest:** những việc muốn thử trong năm, có thể gắn ảnh. Nút **Chuyển sang** năm sau dời các quest chưa xong, hoặc tất cả.
 - **Top:** bảng xếp hạng của năm, có sẵn Top Songs, Top Movies, Top Videos. Gõ tên rồi Enter để thêm nhanh, bấm vào mục để thêm ảnh bìa, link, ghi chú, đổi hạng hoặc xoá. Thêm khung khác trong nút **Tuỳ biến**.
 - **Review:** chọn **Ngày**, **Tuần**, **Tháng** hoặc **Năm**. Số liệu về việc, thói quen, giờ học, tiền và tâm trạng được gom sẵn, bạn chỉ viết phần cảm nhận. Review lớn hiện lại các review nhỏ bên trong.
 
@@ -199,6 +199,19 @@ Máy tính phải đang bật và planner đang chạy. Nếu Windows hỏi về
 
 Có thể sửa cùng lúc trên hai thiết bị. Nếu cả hai cùng sửa đúng một ô, bản lưu sau được giữ.
 
+## Google Calendar
+
+Planner đọc lịch Google và hiện ở trang Lịch và Tổng quan. Chỉ xem, muốn thêm hay sửa thì mở Google Calendar.
+
+1. Trên máy tính, đăng nhập đúng tài khoản Google rồi mở [Cài đặt Google Calendar](https://calendar.google.com/calendar/r/settings).
+2. Ở cột trái, bấm tên lịch cần nối.
+3. Kéo xuống **Tích hợp lịch**, chép **Địa chỉ bí mật ở định dạng iCal**.
+4. Trong planner, vào **Lịch → Nối Google Calendar**, dán link rồi bấm **Nối lịch**. Nhiều lịch thì mỗi dòng một link.
+
+Làm lại với từng lịch và từng tài khoản. Bấm tên lịch để ẩn hoặc hiện, bấm **↻ Google** để lấy bản mới nhất. Planner tự cập nhật khoảng 10 phút một lần khi đang mở.
+
+Ai có link bí mật cũng xem được lịch của bạn. Lỡ lộ link thì bấm **Đặt lại** cạnh link trong cài đặt Google, rồi nối lại. Không thấy mục địa chỉ bí mật thì tài khoản đó do công ty hoặc trường quản lý và đã bị tắt.
+
 ## Sao lưu và chuyển máy
 
 Mọi thứ nằm trong `C:\Users\<tên>\planner-data`:
@@ -208,6 +221,7 @@ planner-data/
 ├── planner.json     toàn bộ nội dung
 ├── uploads/         ảnh, sticker, font
 ├── backups/         bản sao lưu theo ngày, giữ 30 bản (không gồm uploads)
+├── gcal.json        link lịch Google, đừng chia sẻ file này
 └── wifi.json        mã PIN và thiết bị đã đăng nhập
 ```
 

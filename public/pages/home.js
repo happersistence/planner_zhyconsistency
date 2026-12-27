@@ -20,6 +20,7 @@
     const todos = live(() => (todosNow().length ? h('ul', { class: 'home-list' }, todosNow().map((t) => h('li', {}, h('label', {},
       h('input', { type: 'checkbox', checked: !!t.done, onchange: (e) => Todos.tick({ y, m, d }, t, e.target.checked) }), h('span', {}, t.text || '(trống)')), Todos.badge({ y, m, d }, t), Todos.grip({ y, m, d }, t))))
       : h('p', { class: 'muted' }, 'Hôm nay chưa có việc nào.')));
+    const google = Gcal.of(y, m, d).slice().sort((a, b) => (a.at ?? -1) - (b.at ?? -1));
     const field = h('input', { type: 'text', placeholder: 'Thêm việc cho hôm nay', 'aria-label': 'Thêm việc cho hôm nay' });
     const add = h('form', { class: 'home-add', onsubmit: (e) => {
       e.preventDefault();
@@ -44,7 +45,7 @@
     const studyGoal = peek(`study/${y}`)?.goal, studied = studyMin(y, m, d);
 
     const panels = {
-      month: () => panel('Việc hôm nay', 'month', todos, add),
+      month: () => panel('Việc hôm nay', 'month', todos, google.length ? h('ul', { class: 'gc-list', 'aria-label': 'Lịch Google hôm nay' }, google.map((e) => h('li', {}, h('button', { type: 'button', style: { '--cal': Gcal.feed(e.feed)?.color }, onclick: () => Gcal.view(e) }, h('small', { class: 'num' }, e.at == null ? 'Cả ngày' : Todos.clock(e.at)), h('span', {}, e.text))))) : null, add),
       habit: () => panel('Thói quen hôm nay', 'habit', habits.length ? [h('ul', { class: 'home-list' }, habits.map((hb) => h('li', {}, h('label', {},
           h('input', { type: 'checkbox', checked: !!peek(hk).log?.[hb.id]?.[tickKey], onchange: (e) => {
             const log = ((get(hk).log ??= {})[hb.id] ??= {});

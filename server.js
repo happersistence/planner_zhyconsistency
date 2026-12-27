@@ -9,6 +9,7 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { exec } = require('child_process');
+const gcalOf = require('./gcal');
 
 const PORT = Number(process.env.PORT) || 4321;
 const PUBLIC = path.join(__dirname, 'public');
@@ -47,8 +48,9 @@ if (fs.existsSync(DB_FILE)) {
   }
 }
 let rev = Date.now();
+const gcal = gcalOf(path.join(DATA, 'gcal.json'));
 /* Bản server đang chạy; khác với file trên ổ đĩa nghĩa là vừa git pull mà chưa mở lại */
-const fileVersion = () => { try { return crypto.createHash('sha1').update(fs.readFileSync(__filename)).digest('hex').slice(0, 12); } catch (e) { return ''; } };
+const fileVersion = () => { try { return crypto.createHash('sha1').update(fs.readFileSync(__filename)).update(fs.readFileSync(path.join(__dirname, 'gcal.js'))).digest('hex').slice(0, 12); } catch (e) { return ''; } };
 const VERSION = fileVersion();
 /* Dấu của từng mục, để biết mục đó đã bị máy khác sửa hay chưa */
 const tagOf = (key) => (db[key] === undefined ? 'none' : crypto.createHash('sha1').update(JSON.stringify(db[key])).digest('hex').slice(0, 16));
@@ -213,6 +215,9 @@ async function handle(req, res, remote) {
       return json(res, 200, wifiInfo());
     }
 
+    if (p === '/api/gcal' && req.method === 'GET') { const q = new URL(req.url, url).searchParams; return json(res, 200, await gcal.read(q.get('from'), q.get('to'), q.has('force'))); }
+    if (p === '/api/gcal' && req.method === 'PUT' && !remote) return json(res, 200, await gcal.change(JSON.parse((await readBody(req, 4096)).toString('utf8')) || {}));
+
     if (req.method === 'GET' && p === '/api/rev') return json(res, 200, { rev });
     if (req.method === 'GET' && p === '/api/state') return json(res, 200, { app: 'planner', rev, tags: tags(), data: db, ...(remote ? {} : { dir: DATA, wifi: wifiInfo(), version: VERSION, outdated: fileVersion() !== VERSION }) });
 
@@ -250,7 +255,7 @@ async function handle(req, res, remote) {
     if (p.startsWith('/uploads/')) return sendFile(res, UPLOADS, p.slice(9), 'max-age=31536000, immutable');
     return sendFile(res, PUBLIC, p === '/' ? 'index.html' : p, 'no-cache');
   } catch (e) {
-    console.error(e);
+    if (!e.status) console.error(e);
     if (!res.headersSent) json(res, e.status || (e instanceof SyntaxError || e instanceof URIError ? 400 : 500), { error: e.message });
   }
 }

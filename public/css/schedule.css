@@ -49,3 +49,8 @@ input.cz-color:not([type=checkbox]) { width: 44px; height: 40px; flex: none; pad
 /* Chọn màu nào cũng thành nền pastel dễ đọc chữ, viền trái là chính màu đó đậm hơn */
 .has-cal, .td-cal { --fill: oklch(from var(--cal) max(l, .87) min(c, .11) h); --edge: oklch(from var(--cal, var(--accent)) min(l, .72) max(c, .1) h); }
 .dark .has-cal { --fill: oklch(from var(--cal) .42 min(c, .08) h); }
+/* Google Calendar */
+.cal-item.is-google { cursor: pointer; background-image: repeating-linear-gradient(135deg, oklch(1 0 0 / .32) 0 6px, transparent 6px 12px); } .dark .cal-item.is-google { background-image: none; } .td-cal.is-google > i { border-radius: 50%; } .td-cal.is-bad { color: var(--bad); }
+.gc-steps { margin: 0; padding-left: 22px; display: grid; gap: 5px; } .gc-steps a { color: var(--deep); font-weight: 600; } .gc-where { white-space: pre-line; overflow-wrap: anywhere; }
+.gc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .gc-list button { display: flex; align-items: baseline; gap: 9px; width: 100%; padding: 4px 8px; border: 0; border-left: 4px solid var(--cal, var(--accent)); border-radius: 6px; background: none; color: inherit; text-align: left; } .gc-list button:hover { background: var(--tint); } .gc-list small { flex: none; min-width: 48px; color: var(--ink2); } .gc-list span { overflow-wrap: anywhere; min-width: 0; }
+.quest-next { margin-left: auto; }

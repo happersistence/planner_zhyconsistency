@@ -218,6 +218,32 @@
       editCell('Thêm quest', { text: '', img: '' }, (v) => { if (filled(v)) create(v); }, { placeholder: 'Muốn thử điều gì?' }) }, icon('plus'), 'Thêm quest');
     add.dropImage = async (file) => { const img = await uploadTo(add, file); if (img) create({ text: '', img }); };
 
+    /* Chuyển quest sang năm sau: dời hẳn, không chép. Lưu năm sau trước, để lỡ mất điện giữa chừng thì chỉ bị trùng chứ không mất */
+    function carry() {
+      const y = ui.y, to = `quest/${y + 1}`, all = doc().tiles, open = all.filter((t) => !t.done);
+      const go = (pick) => {
+        d.close();
+        const ids = new Set(pick.map((t) => t.id)), before = structuredClone(doc().tiles), next = get(to, () => ({ tiles: [] }));
+        next.tiles = [...(next.tiles || []).filter((t) => !ids.has(t.id)), ...pick.map((t) => ({ ...t }))];
+        save(to);
+        doc().tiles = doc().tiles.filter((t) => !ids.has(t.id));
+        save(key);
+        goto('quest', y + 1);
+        toast(`Đã chuyển ${pick.length} quest sang ${y + 1}`, { label: 'Hoàn tác', run: () => {
+          const src = get(key), dst = get(to), now = new Set(src.tiles.map((t) => t.id));
+          // Trả về đúng chỗ cũ, giữ quest mới thêm sau đó
+          src.tiles = [...before.filter((t) => ids.has(t.id) || now.has(t.id)).map((t) => src.tiles.find((x) => x.id === t.id) || t), ...src.tiles.filter((t) => !before.some((x) => x.id === t.id))];
+          save(key);
+          dst.tiles = dst.tiles.filter((t) => !ids.has(t.id)); save(to);
+          goto('quest', y);
+        } });
+      };
+      const choice = (label, note, pick) => h('button', { type: 'button', class: 'm-plan', onclick: () => go(pick) }, h('b', {}, label), h('span', { class: 'muted' }, note));
+      const d = dialog(`Chuyển sang ${y + 1}`, h('div', { class: 'stack' }, open.length ? choice(`${open.length} quest chưa xong`, open.length < all.length ? `Quest đã xong ở lại năm ${y}.` : `Trang năm ${y} sẽ trống.`, open) : null,
+        open.length < all.length ? choice(`Cả ${all.length} quest`, `Trang năm ${y} sẽ trống. Quest đã xong vẫn giữ dấu xong.`, all) : null), h('footer', {}, btn('Huỷ', () => d.close())));
+    }
+    const nextYear = h('div', { class: 'quest-next' }, btn(`Chuyển sang ${ui.y + 1}`, carry));
+    headBox.append(nextYear);
     const grid = h('div', { class: 'quest-grid' }, doc().tiles.map((t) => tile(t.id)), add);
     dropZone(grid, '.quest-tile, .quest-add', (el, file) => el.dropImage(file));
     refresh();

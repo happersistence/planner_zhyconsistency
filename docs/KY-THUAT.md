@@ -36,10 +36,12 @@ Tham số `--open` mở trình duyệt sau khi server chạy.
 
 ```text
 server.js              server, API, sao lưu, chế độ Wi-Fi
+gcal.js                tải và đọc lịch Google (iCal), tính lịch lặp
 start-planner.bat      khởi động trên Windows
 public/
 ├── index.html         danh sách file CSS và JS, nạp theo thứ tự
 ├── core.js            hàm tạo giao diện, dữ liệu, điều hướng, hộp thoại
+├── gcal.js            sự kiện Google cho trang Lịch, Tổng quan; hộp nối lịch
 ├── todos.js           việc theo ngày: dời, lặp lại. Đọc việc bằng `Todos.of(y, m, d)`
 ├── custom.js          tuỳ biến: danh sách sửa được, mốc số, menu
 ├── look.js            hộp Giao diện, dọn file
@@ -111,6 +113,8 @@ Một bài nhật ký trong `month/Y-M` → `days[ngày].notes`:
 | `GET` | `/api/uploads` | Danh sách file, dung lượng, thời gian |
 | `DELETE` | `/api/uploads/<tên>` | Xoá hẳn một file |
 | `PUT` | `/api/wifi` | Bật, tắt chế độ điện thoại, đổi PIN. Chỉ gọi được từ máy tính |
+| `GET` | `/api/gcal?from=&to=` | Sự kiện Google trong khoảng ngày, tối đa 62 ngày. Không bao giờ trả link iCal |
+| `PUT` | `/api/gcal` | Nối, ngắt, đổi tên, đổi màu lịch Google. Chỉ gọi được từ máy tính |
 | `POST` | `/api/quit` | Tắt server. Chỉ gọi được từ máy tính |
 | `POST` | `/api/login` | Đăng nhập bằng PIN. Chỉ có ở cổng điện thoại |
 

@@ -94,21 +94,30 @@
       return el;
     }
 
+    /* Sự kiện Google: chỉ xem, không kéo được */
+    function guest(e, lane) {
+      const f = Gcal.feed(e.feed), el = h('div', { class: `cal-item has-cal is-google${lane ? '' : ' is-free'}`, style: { '--cal': f?.color || '#b3d9fa' }, title: `${e.text}\n${Gcal.span(e)}\nGoogle: ${f?.name || ''}`, onclick: (ev) => { ev.stopPropagation(); if (!quiet) Gcal.view(e); } },
+        h('button', { type: 'button', class: 'cal-open', 'aria-label': `${e.text}, ${Gcal.span(e)}, lịch Google ${f?.name || ''}` }, h('b', {}, e.text), lane && h('small', {}, Gcal.span(e))));
+      if (lane) { put(el, e.at, Math.max(e.len, SNAP)); el.style.left = `${lane.i / lane.of * 100}%`; el.style.width = `calc(${100 / lane.of}% - 3px)`; }
+      return el;
+    }
+    const guests = new Map(days.map((p) => [p, Gcal.of(p.y, p.m, p.d).filter((e) => !muted.has(e.feed))]));
+
     const isNow = (p) => isToday(p.y, p.m, p.d);
     const heads = [], frees = [], bodies = [];
     for (const p of days) {
       const shown = new Set(Custom.list('cals').map((c) => c.id));      // lịch đã bỏ thì việc trong đó luôn hiện
-      const list = Todos.of(p.y, p.m, p.d).filter((t) => t.text?.trim() && !(muted.has(t.cal) && shown.has(t.cal))), timed = list.filter((t) => t.at != null), at = lanes(timed, big ? 25 : 45), name = `${WD[dow(p.y, p.m, p.d)]} ${p.d}/${p.m}`;
+      const list = Todos.of(p.y, p.m, p.d).filter((t) => t.text?.trim() && !(muted.has(t.cal) && shown.has(t.cal))), timed = list.filter((t) => t.at != null), google = guests.get(p), at = lanes([...timed, ...google.filter((e) => e.at != null)], big ? 25 : 45), name = `${WD[dow(p.y, p.m, p.d)]} ${p.d}/${p.m}`;
       const event = peek(`overview/${p.y}`)?.[`${p.m}-${p.d}`];
       heads.push(h('div', { class: `cal-day${isNow(p) ? ' today' : ''}` }, h('button', { type: 'button', 'aria-label': `${name}${isNow(p) ? ', hôm nay' : ''}. Xem ngày này`, onclick: () => { picked = same(p, now) ? null : p; setView('day'); } }, h('span', {}, WD[dow(p.y, p.m, p.d)]), h('strong', { class: 'num' }, p.d)), h('button', { type: 'button', class: 'cal-plus', 'aria-label': `Thêm việc chưa xếp giờ, ${name}`, title: 'Thêm việc chưa xếp giờ', onclick: () => Todos.edit(p, { text: '' }) }, icon('plus')), event?.trim() ? h('span', { class: 'cal-event', title: event }, event) : null));
-      const free = h('div', { class: 'cal-free' }, list.filter((t) => t.at == null).map((t) => item(p, t)));
+      const free = h('div', { class: 'cal-free' }, google.filter((e) => e.at == null).map((e) => guest(e)), list.filter((t) => t.at == null).map((t) => item(p, t)));
       const el = h('div', { class: `cal-col${isNow(p) ? ' today' : ''}`, role: 'group', 'aria-label': name,
         onclick: (e) => { if (quiet || e.target !== el) return; const at = clamp(Math.floor(minuteAt(e.clientY) / 30) * 30, 0, DAY - 30); Todos.edit(p, { text: '', at, len: Math.min(Todos.SPAN, DAY - at) }); },
         onpointerdown: (e) => {                                 // kéo trên chỗ trống để chọn khoảng giờ
           if (e.button || e.pointerType === 'touch' || e.target !== el) return;
           const a = clamp(Math.floor(minuteAt(e.clientY) / SNAP) * SNAP, 0, DAY - SNAP), ghost = h('div', { class: 'cal-item cal-ghost' }); let s = a, len = SNAP;
           track(e, { move: (ev) => { const b = clamp(snap(minuteAt(ev.clientY)), 0, DAY); s = Math.min(a, b); len = Math.max(SNAP, Math.abs(b - a)); put(ghost, s, len); ghost.textContent = range(s, len); el.append(ghost); }, end: () => { ghost.remove(); Todos.edit(p, { text: '', at: s, len }); }, cancel: () => ghost.remove() });
-        } }, timed.map((t) => item(p, t, at.get(t))));
+        } }, google.filter((e) => e.at != null).map((e) => guest(e, at.get(e))), timed.map((t) => item(p, t, at.get(t))));
       if (isNow(p)) {
         const mark = h('div', { class: 'cal-now', 'aria-hidden': 'true' }), draw = () => { mark.style.top = `calc(var(--hour) * ${nowMin() / 60})`; }; draw(); el.append(mark);
         const timer = setInterval(() => { if (mark.isConnected) draw(); else clearInterval(timer); }, 30000);
@@ -119,7 +128,7 @@
     const box = h('div', { class: 'card cal', 'data-scroll': 'cal', tabindex: -1, style: { height: `${high}px` } }, h('div', { class: 'cal-grid', style: { '--n': days.length, '--hour': `${hour}px` } }, topRow,
       h('div', { class: 'cal-row' }, h('div', { class: 'cal-hours', 'aria-hidden': 'true' }, Array.from({ length: 23 }, (_, i) => h('span', { style: { top: `calc(var(--hour) * ${i + 1})` } }, `${pad(i + 1)}:00`))), bodies)));
     /* Vừa màn hình: khung lịch cao tới đáy màn hình, rồi chia đều cho các giờ từ 6h (hoặc sớm hơn nếu có việc sớm) tới nửa đêm */
-    const early = Math.min(DAWN, ...days.flatMap((p) => Todos.of(p.y, p.m, p.d).filter((t) => t.at != null).map((t) => Math.floor(t.at / 60))), ...(days.some(isNow) ? [Math.floor(nowMin() / 60)] : []));
+    const early = Math.min(DAWN, ...days.flatMap((p) => Todos.of(p.y, p.m, p.d).filter((t) => t.at != null).map((t) => Math.floor(t.at / 60))), ...[...guests.values()].flat().filter((e) => e.at > 0).map((e) => Math.floor(e.at / 60)), ...(days.some(isNow) ? [Math.floor(nowMin() / 60)] : []));
     const view_ = [big, wide, iso(days[0].y, days[0].m, days[0].d)].join(), fresh = drawn !== 'schedule' || seen !== view_;
     const fit = (jump) => {
       if (!box.isConnected) return;
@@ -141,6 +150,9 @@
       btn('Thêm việc', () => Todos.edit(days.find(isNow) || cur, { text: '' }), { ico: 'plus', kind: 'primary' }));
     const toggle = (id) => { if (!muted.delete(id)) muted.add(id); localStorage.setItem(OFF, JSON.stringify([...muted])); render(); };
     return [h('div', { class: 'cal-cals', role: 'group', 'aria-label': 'Các lịch' }, Custom.list('cals').map((c) => h('button', { type: 'button', class: 'td-cal', style: { '--cal': c.color }, 'aria-pressed': String(!muted.has(c.id)), title: muted.has(c.id) ? 'Bấm để hiện' : 'Bấm để ẩn', onclick: () => toggle(c.id) }, h('i'), c.name)),
-      h('button', { type: 'button', class: 'td-cal', onclick: () => Custom.edit('cals') }, icon('plus'), 'Tạo, sửa lịch')), box];
+      h('button', { type: 'button', class: 'td-cal', onclick: () => Custom.edit('cals') }, icon('plus'), 'Tạo, sửa lịch'),
+      Gcal.feeds().map((f) => h('button', { type: 'button', class: `td-cal is-google${f.error ? ' is-bad' : ''}`, style: { '--cal': f.color }, 'aria-pressed': String(!muted.has(f.id)), title: f.error || `Google. ${muted.has(f.id) ? 'Bấm để hiện' : 'Bấm để ẩn'}`, onclick: () => toggle(f.id) }, h('i'), f.name, f.error ? ' ⚠' : null)),
+      Gcal.feeds().length ? h('button', { type: 'button', class: 'td-cal', title: 'Lấy lịch Google mới nhất', onclick: Gcal.again }, '↻ Google') : null,
+      h('button', { type: 'button', class: 'td-cal', onclick: Gcal.manage }, icon('edit'), Gcal.feeds().length ? 'Sửa lịch Google' : 'Nối Google Calendar')), box];
   };
 }
