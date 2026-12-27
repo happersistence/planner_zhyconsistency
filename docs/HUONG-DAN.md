@@ -79,9 +79,20 @@ Bấm **Chỉnh số tiền** ở Sổ thu chi, gõ số thật trong từng ví
 
 **Đưa hết về 0** điền số 0 cho mọi ví. **Làm lại sổ của tháng đang xem** xoá mọi khoản thu chi của tháng đó.
 
+### Hạn mức tháng và mức mỗi ngày
+
+Khi chưa đặt hạn mức, planner chỉ hiện số đã chi, không tự điền số mẫu.
+
+1. Bấm **Đặt hạn mức** ở Thu chi hoặc Tổng quan. Đặt rồi thì bấm vào số tiền "còn tiêu được" để mở lại.
+2. Nhập thu nhập, rồi chọn một mức theo nhu cầu: siết chi, trả nợ nhanh, cân bằng, lo cho gia đình, thoải mái. Có hũ tiết kiệm hoặc đã ghi sổ vài tháng thì có thêm mức tính từ số của bạn.
+3. Hoặc tự gõ. Gõ mức cả tháng thì ra mức mỗi ngày, gõ mức mỗi ngày thì ra mức cả tháng.
+4. Chọn áp dụng cho mọi tháng, chỉ tháng này, hay 3, 6, 12 tháng.
+
+Mức mỗi ngày = (hạn mức − đã chi − hoá đơn chưa trả) ÷ số ngày còn lại. Muốn bỏ thì bấm **Xoá hạn mức**.
+
 ### Các trang còn lại
 
-- **Ngân sách:** hạn mức từng nhóm chi và hoá đơn định kỳ.
+- **Ngân sách:** hạn mức cả tháng, hạn mức từng nhóm chi và hoá đơn định kỳ.
 - **Ví, nợ:** số dư từng ví, chuyển tiền giữa hai ví, khoản đi vay và cho vay, hũ tiết kiệm.
 - **Mục tiêu:** mục tiêu tài chính trong năm.
 - **Cố vấn:** điểm sức khoẻ tài chính, gợi ý theo số liệu của bạn, các cách chia tiền (50/30/20, 6 chiếc hũ, 80/20, 70/20/10), công cụ **Có nên mua?**, chia tiền nhóm, gửi tiết kiệm, trả góp, và phần lý thuyết ngắn.
@@ -105,6 +116,22 @@ Bấm **Sửa ngày giờ, nơi sinh** ở trang Luận giải để nhập:
 - **Tarot:** rút lá mỗi ngày, trải bài theo câu hỏi, tra 78 lá.
 
 Lời luận chỉ để tham khảo. Cách tính và giới hạn nằm ở [Phương pháp luận giải](LUAN-GIAI.md).
+
+## Tuỳ biến
+
+Nút **Tuỳ biến** (hình bút chì) ở đầu mọi trang mở các danh sách sửa được. Phần của trang đang xem nằm trên cùng.
+
+| Nhóm | Sửa được |
+| --- | --- |
+| Chung | Tên và thứ tự các nhóm trên menu, tên trang, ẩn trang, các khung ở Tổng quan |
+| Tiền | Nhóm chi, mục chi và từ khoá nhận diện, nguồn thu, hạn mức gợi ý, cách chia tiền, mẫu hoá đơn, mẫu hũ, quỹ năm, thẻ lý thuyết, các mốc số |
+| Nhật ký, Review | Nấc tâm trạng, từ cảm xúc, nhãn, hình thả cảm xúc, câu hỏi gợi viết, câu hỏi review từng kỳ |
+| Vận mệnh | Kiểu trải bài Tarot |
+
+- Thêm, đổi tên, xếp lại bằng mũi tên, bỏ bằng thùng rác. Mọi thay đổi lưu ngay.
+- Dòng đã bỏ nằm ở mục **Đã bỏ**, bấm vào để lấy lại. Số liệu cũ không mất.
+- **Về mặc định** trả lại danh sách gốc.
+- Gợi ý tiền bạc nào không muốn thấy thì bấm dấu ✕ trên thẻ. Bật lại ở cuối bảng Tuỳ biến.
 
 ## Đổi giao diện
 

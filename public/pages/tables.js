@@ -200,12 +200,12 @@
     const key = `expense/${y}-${m}`;
     const doc = get(key, () => ({ income: null, saved: null, days: {} }));
     doc.days ??= {};
-    const n = daysIn(y, m);
+    const n = daysIn(y, m), COLS = Money.columnsOf(y, m);
     // Ô trong bảng = số gõ tay + các khoản đã ghi trong sổ của ngày và nhóm đó
     const booked = {};
     (doc.tx || []).filter((t) => t.t === 'out').forEach((t) => { const k = `${t.d}-${Money.cat(t.cat).group}`; booked[k] = (booked[k] || 0) + t.amt; });
     const cellOf = (d, id) => (doc.days[d]?.[id] || 0) + (booked[`${d}-${id}`] || 0);
-    const dayTotal = (d) => sum(EXPENSE_CATS.map(([id]) => cellOf(d, id)));
+    const dayTotal = (d) => sum(COLS.map(([id]) => cellOf(d, id)));
     const catTotal = (id) => sum(Array.from({ length: n }, (_, i) => cellOf(i + 1, id)));
 
     /* --- Bảng theo ngày --- */
@@ -232,18 +232,18 @@
       const wd = dow(y, m, d), now = isToday(y, m, d);
       return h('tr', { class: now ? 'now' : wd % 6 === 0 ? 'weekend' : '', 'aria-current': now ? 'date' : null },
         h('th', { scope: 'row' }, h('span', {}, DOW[wd]), h('b', {}, d)),
-        EXPENSE_CATS.map(([id, name]) => h('td', {}, inputs[`${d}-${id}`] = moneyInput(cellOf(d, id) || null, (v) => setCell(d, id, v),
+        COLS.map(([id, name]) => h('td', {}, inputs[`${d}-${id}`] = moneyInput(cellOf(d, id) || null, (v) => setCell(d, id, v),
           { label: `${name}, ngày ${d}`, placeholder: '', class: 'money plain', onkeydown: onkey(d, id) }))),
         dayCells[d] = h('td', { class: 'expense-total' }));
     };
     const box = h('div', { class: 'scroll expense-scroll', 'data-scroll': 'expense' }, h('table', { class: 'expense-grid' },
-      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Ngày'), EXPENSE_CATS.map(([, name]) => h('th', { scope: 'col' }, name)), h('th', { scope: 'col' }, 'Tổng ngày'))),
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Ngày'), COLS.map(([, name]) => h('th', { scope: 'col' }, name)), h('th', { scope: 'col' }, 'Tổng ngày'))),
       h('tbody', {}, Array.from({ length: n }, (_, i) => dayRow(i + 1))),
-      h('tfoot', {}, h('tr', {}, h('th', { scope: 'row' }, 'Tổng tháng'), EXPENSE_CATS.map(([id]) => (catCells[id] = h('td', {}))), grand))));
+      h('tfoot', {}, h('tr', {}, h('th', { scope: 'row' }, 'Tổng tháng'), COLS.map(([id]) => (catCells[id] = h('td', {}))), grand))));
 
     const refresh = () => {
       for (let d = 1; d <= n; d++) dayCells[d].textContent = dayTotal(d) ? plainNum(dayTotal(d)) : '';
-      EXPENSE_CATS.forEach(([id]) => { catCells[id].textContent = plainNum(catTotal(id)); });
+      COLS.forEach(([id]) => { catCells[id].textContent = plainNum(catTotal(id)); });
       grand.textContent = plainNum(spentOf(y, m));
     };
     refresh();

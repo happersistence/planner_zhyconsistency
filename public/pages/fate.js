@@ -84,18 +84,19 @@ const Fate = (() => {
   };
 
   /* ---------- Dải trên trang Home ---------- */
-  function homeStrip() {
+  /* Ba khung ở Tổng quan; luan null khi chưa có ngày sinh */
+  function homePanels() {
     const { face, drawnOn } = TarotPage;
     const { y, m, d } = today(), x = day(y, m, d), r = drawnOn(y, m, d), k = r && Tarot.card(r.card);
     const open = (sec) => h('a', { href: `#/${sec}`, 'aria-label': `Mở ${SECTIONS[sec][0]}`, onclick: () => { ui.y = y; ui.m = m; saveUi(); } }, r || sec === 'almanac' ? 'Mở' : 'Rút lá', icon('right'));
     const lc = Luan.charts(peek('profile')), now = lc && Luan.today(lc, y, m, d);
-    return h('div', { class: 'home-fate' },
-      now ? h('section', { class: 'home-panel lu-home', 'data-sec': 'luan', style: { '--h': hueOf('luan') } }, h('header', {}, h('h2', {}, now.title), h('a', { href: '#/luan', 'aria-label': 'Mở Luận giải Đông Tây' }, 'Mở', icon('right'))), h('p', {}, now.lines[0]), h('p', { class: 'muted' }, `Giờ đẹp: ${now.best}.`)) : null,
-      h('section', { class: 'home-panel', 'data-sec': 'almanac', style: { '--h': hueOf('almanac') } }, h('header', {}, h('h2', {}, 'Hôm nay ngày gì'), open('almanac')),
+    return {
+      luan: now ? h('section', { class: 'home-panel lu-home', 'data-sec': 'luan', style: { '--h': hueOf('luan') } }, h('header', {}, h('h2', {}, now.title), h('a', { href: '#/luan', 'aria-label': 'Mở Luận giải Đông Tây' }, 'Mở', icon('right'))), h('p', {}, now.lines[0]), h('p', { class: 'muted' }, `Giờ đẹp: ${now.best}.`)) : null,
+      almanac: h('section', { class: 'home-panel', 'data-sec': 'almanac', style: { '--h': hueOf('almanac') } }, h('header', {}, h('h2', {}, 'Hôm nay ngày gì'), open('almanac')),
         h('div', { class: 'row' }, badge(x), h('span', { class: 'muted' }, `Âm lịch ${lunarText(x.lunar)}, ngày ${x.day}`)),
         h('p', {}, h('b', {}, 'Nên: '), x.todo.slice(0, 3).join('; ')), x.avoid.length ? h('p', {}, h('b', {}, 'Tránh: '), x.avoid.slice(0, 3).join('; ')) : null),
-      h('section', { class: 'home-panel', 'data-sec': 'tarot', style: { '--h': hueOf('tarot') } }, h('header', {}, h('h2', {}, 'Tarot hôm nay'), open('tarot')),
-        k ? h('div', { class: 'tarot-mini' }, face(r.card, r.rev, true), h('div', {}, h('strong', {}, `${k.en}${r.rev ? ' (ngược)' : ''}`), h('p', {}, (r.rev ? k.down : k.up)[1]))) : h('p', { class: 'muted' }, 'Bạn chưa rút lá cho hôm nay.')));
+      tarot: h('section', { class: 'home-panel', 'data-sec': 'tarot', style: { '--h': hueOf('tarot') } }, h('header', {}, h('h2', {}, 'Tarot hôm nay'), open('tarot')),
+        k ? h('div', { class: 'tarot-mini' }, face(r.card, r.rev, true), h('div', {}, h('strong', {}, `${k.en}${r.rev ? ' (ngược)' : ''}`), h('p', {}, (r.rev ? k.down : k.up)[1]))) : h('p', { class: 'muted' }, 'Bạn chưa rút lá cho hôm nay.')) };
   }
-  return { chart, chip, homeStrip, editProfile, openDay };
+  return { chart, chip, homePanels, editProfile, openDay };
 })();

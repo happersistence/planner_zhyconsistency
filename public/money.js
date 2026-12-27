@@ -1,6 +1,7 @@
 /* Số liệu tiền bạc dùng chung.
    expense/Y-M = {income, saved, days: {ngày: {nhóm: số}} (bảng nhập tay), tx: [khoản chi, thu, chuyển]}
-   money = {wallets, budgets, bills, debts, pots, words} */
+   money = {wallets, budgets, bills, debts, pots, words}
+   Nhóm và mục sửa được: settings.custom.mgroups, mcats, mincome */
 'use strict';
 const Money = (() => {
   /* 7 nhóm lớn giữ như bảng cũ; mỗi nhóm có các mục quen thuộc của người Việt: [mã, tên, hình, từ khoá để đoán] */
@@ -39,10 +40,36 @@ const Money = (() => {
   ];
   const INCOME = [['luong', 'Lương', '💼', 'lương|salary'], ['thuong', 'Thưởng', '🎉', 'thưởng|bonus|tháng 13'], ['them', 'Làm thêm', '💻', 'làm thêm|freelance|job|dạy thêm|cộng tác'],
     ['cho_', 'Được cho, lì xì', '🧧', 'được cho|mẹ cho|ba cho|bố cho|nhận lì xì'], ['ban', 'Bán đồ', '📦', 'bán'], ['lai', 'Lãi, đầu tư', '📈', 'lãi tiết kiệm|cổ tức|đầu tư'], ['hoan', 'Hoàn tiền', '↩️', 'hoàn tiền|refund|cashback'], ['khac', 'Thu khác', '💰', '']];
-  const CATS = Object.fromEntries([
-    ...GROUPS_.flatMap(([g, gn, ge, list]) => [[g, { id: g, name: gn, icon: ge, group: g }], ...list.map(([id, name, icon, words]) => [id, { id, name, icon, group: g, words: words.split('|') }])]),
-    ...INCOME.map(([id, name, icon, words]) => [id, { id, name, icon, group: 'in', words: words ? words.split('|') : [] }])]);
-  const cat = (id) => CATS[id] || { id, name: 'Khác', icon: '•', group: 'unexpected' };
+  /* Mỗi nhóm thuộc một phần khi chia tiền: thiết yếu, mong muốn, gia đình */
+  const KIND = { food: 'need', rental: 'need', commute: 'need', essentials: 'need', family: 'give', self: 'want', unexpected: 'want' };
+  const KINDS = [['need', 'Thiết yếu'], ['want', 'Mong muốn'], ['give', 'Gia đình, cho đi']];
+  Custom.def('mgroups', { title: 'Nhóm chi', area: 'Tiền', at: ['expense', 'budget'], keep: true, hint: 'Nhóm lớn dùng ở ngân sách, báo cáo và bảng tháng. Khoản cũ của nhóm đã bỏ vẫn được tính.', cols: [['icon', 'Hình', 'icon'], ['name', 'Tên nhóm', 'text'], ['kind', 'Khi chia tiền thì tính vào', 'select', () => KINDS]], blank: () => ({ icon: '🏷️', kind: 'want' }),
+    make: () => GROUPS_.map(([id, name, icon]) => ({ id, name, icon, kind: KIND[id] })) });
+  Custom.def('mcats', { title: 'Mục chi', area: 'Tiền', at: ['expense', 'budget'], keep: true, hint: 'Từ khoá giúp planner tự nhận ra mục khi bạn gõ nhanh. Cách nhau bằng dấu phẩy.', cols: [['icon', 'Hình', 'icon'], ['name', 'Tên mục', 'text'], ['group', 'Thuộc nhóm', 'select', () => Custom.list('mgroups').map((g) => [g.id, g.name])], ['words', 'Từ khoá', 'long', 'mèo, cát vệ sinh, hạt cho mèo']], blank: () => ({ icon: '🏷️', group: Custom.list('mgroups')[0]?.id || 'unexpected' }),
+    make: () => GROUPS_.flatMap(([g, , , list]) => list.map(([id, name, icon, words]) => ({ id, name, icon, group: g, words: words.replaceAll('|', ', ') }))) });
+  Custom.def('mincome', { title: 'Nguồn thu', area: 'Tiền', at: ['expense'], keep: true, cols: [['icon', 'Hình', 'icon'], ['name', 'Tên', 'text'], ['words', 'Từ khoá', 'long', 'thưởng nóng, hoa hồng']], blank: () => ({ icon: '💰' }),
+    make: () => INCOME.map(([id, name, icon, words]) => ({ id, name, icon, words: words.replaceAll('|', ', ') })) });
+  const wordsOf = (s) => (s || '').toLowerCase().normalize('NFC').split(/[,\n|]/).map((w) => w.replace(/^\s+/, '')).filter((w) => w.trim());
+  /* Bảng tra mục: dựng lại khi danh sách đổi. drawCount tăng mỗi lần vẽ trang, vì gộp hai máy sửa ngay trên mảng cũ */
+  let cats_ = null, seen = [];
+  function cats() {
+    const c = peek('settings')?.custom || {}, now = [c.mgroups, c.mcats, c.mincome, drawCount];
+    if (cats_ && now.every((v, i) => v === seen[i])) return cats_;
+    seen = now; cats_ = {};
+    for (const g of Custom.all('mgroups')) cats_[g.id] = { ...g, group: g.id };
+    for (const x of Custom.all('mcats')) cats_[x.id] = { ...x, words: wordsOf(x.words) };
+    for (const x of Custom.all('mincome')) cats_[x.id] = { ...x, group: 'in', words: wordsOf(x.words) };
+    return cats_;
+  }
+  const cat = (id) => cats()[id] || { id, name: 'Khác', icon: '•', group: 'unexpected' };
+  /* Các nhóm đang dùng: [mã, tên, hình, [[mã mục, tên, hình]]] */
+  const groups = () => Custom.list('mgroups').map((g) => [g.id, g.name, g.icon, Custom.list('mcats').filter((x) => x.group === g.id).map((x) => [x.id, x.name, x.icon])]);
+  /* Cột của bảng tháng: thứ tự cũ nếu chưa sửa nhóm, thêm nhóm đã bỏ mà tháng đó còn số */
+  function columnsOf(y, m) {
+    const g = byGroup(y, m), old = ['rental', 'family', 'food', 'commute', 'essentials', 'unexpected', 'self'], xs = Custom.list('mgroups'), rest = Object.keys(g).filter((id) => g[id] && !xs.some((x) => x.id === id));
+    if (!Custom.edited('mgroups')) xs.sort((a, b) => old.indexOf(a.id) - old.indexOf(b.id));
+    return [...xs.map((x) => [x.id, x.name]), ...rest.map((id) => [id, cat(id).name])];
+  }
 
   const WALLETS = [{ id: 'cash', name: 'Tiền mặt', icon: '💵', start: 0 }, { id: 'bank', name: 'Ngân hàng', icon: '🏦', start: 0 }, { id: 'momo', name: 'MoMo, ví điện tử', icon: '📱', start: 0 }];
   const WALLET_WORDS = [['momo', /(^|\s)(momo|zalopay|zalo pay|vnpay|ví điện tử|shopeepay)(?=\s|$)/], ['cash', /(^|\s)(tiền mặt|tm|cash)(?=\s|$)/], ['bank', /(^|\s)(ck|chuyển khoản|bank|ngân hàng|vcb|vietcombank|tcb|techcombank|mb|mbbank|bidv|acb|tpbank|vpbank|quét mã|qr)(?=\s|$)/]];
@@ -94,14 +121,14 @@ const Money = (() => {
   /* Còn tiêu được bao nhiêu mỗi ngày: hạn mức trừ đã chi, trừ hoá đơn chưa trả, chia cho số ngày còn lại */
   function pace(y, m) {
     const t = today(), n = daysIn(y, m), now = t.y === y && t.m === m, past = y * 12 + m < t.y * 12 + t.m;
-    const day = now ? t.d : past ? n : 0, limit = expenseLimit(), spent = spentOf(y, m);
+    const day = now ? t.d : past ? n : 0, limit = expenseLimit(y, m), spent = spentOf(y, m);
     const due = sum(billsOf(y, m).filter((b) => !b.paid).map((b) => b.amt));
-    const left = limit - spent - due, days = n - day + (now ? 1 : 0);
+    const days = n - day + (now ? 1 : 0), left = limit == null ? null : limit - spent - due;
     const todaySpent = now ? sum(outs(y, m).filter((x) => x.d === t.d && !x.bill && x.cat !== 'nha' && x.cat !== 'rental').map((x) => x.amt)) : 0;
     const fixed = sum(txs(y, m).filter((x) => x.t === 'out' && (x.bill || x.cat === 'nha')).map((x) => x.amt)) + sum(Object.values(peek(monthKey(y, m))?.days || {}).map((r) => r.rental));
     // Dự báo: khoản cố định giữ nguyên, phần còn lại chạy theo nhịp tới nay
     const forecast = now && day >= 5 ? fixed + due + ((spent - fixed) / day) * n : null;
-    return { now, past, day, n, limit, spent, due, left, days, perDay: now ? Math.max(0, (left + todaySpent) / days) : 0, todaySpent, forecast };
+    return { now, past, day, n, limit, spent, due, left, days, perDay: now && left != null ? Math.max(0, Math.floor((left + todaySpent) / days / 1000) * 1000) : null, todaySpent, forecast };
   }
 
   /* ---------- Đọc câu gõ nhanh: "cà phê 45k momo hôm qua" ---------- */
@@ -109,10 +136,11 @@ const Money = (() => {
   function guess(text, income) {
     const s = ` ${strip(text)} `, words = peek('money')?.words || {};
     const own = words[strip(text).trim()];
-    if (own && CATS[own] && (CATS[own].group === 'in') === !!income) return own;
+    const all = cats();
+    if (own && all[own] && !all[own].hide && (all[own].group === 'in') === !!income) return own;
     let best = null, len = 0;
-    for (const c of Object.values(CATS)) {
-      if (!c.words || (c.group === 'in') !== !!income) continue;
+    for (const c of Object.values(all)) {
+      if (!c.words || c.hide || all[c.group]?.hide || (c.group === 'in') !== !!income) continue;
       for (const w of c.words) if (w && w.length > len && new RegExp(`(^|[^\\p{L}])${w.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[^\\p{L}])`, 'u').test(s)) { best = c.id; len = w.length; }
     }
     return best;
@@ -160,7 +188,8 @@ const Money = (() => {
     const p = pace(y, m), r = [], pm = m === 1 ? 12 : m - 1, py = m === 1 ? y - 1 : y;
     if (p.day < 1 || !p.spent) return r;
     const upto = p.now ? p.day : 31, cur = byGroup(y, m, upto), old = byGroup(py, pm, upto), oldSum = sum(Object.values(old)), curSum = sum(Object.values(cur));
-    if (p.forecast && p.forecast > p.limit) r.push(['bad', 'Có thể vượt hạn mức', `Giữ nhịp này thì cuối tháng chi khoảng ${moneyShort(p.forecast)}, hơn hạn mức ${moneyShort(p.forecast - p.limit)}.`]);
+    if (p.forecast && p.limit == null) r.push(['', `Dự kiến cuối tháng chi ${moneyShort(p.forecast)}`, 'Tính theo nhịp chi từ đầu tháng. Đặt hạn mức để biết mỗi ngày còn tiêu được bao nhiêu.']);
+    else if (p.forecast && p.forecast > p.limit) r.push(['bad', 'Có thể vượt hạn mức', `Giữ nhịp này thì cuối tháng chi khoảng ${moneyShort(p.forecast)}, hơn hạn mức ${moneyShort(p.forecast - p.limit)}.`]);
     else if (p.forecast) r.push(['good', 'Đang đúng nhịp', `Dự kiến cuối tháng chi khoảng ${moneyShort(p.forecast)}, trong hạn mức.`]);
     if (oldSum) { const k = pct(curSum - oldSum, oldSum); r.push([k > 10 ? 'bad' : 'good', `${k >= 0 ? 'Nhiều hơn' : 'Ít hơn'} tháng trước ${Math.abs(k)}%`, `${p.now ? `Tính tới ngày ${p.day}: ` : ''}${moneyShort(curSum)} so với ${moneyShort(oldSum)}.`]);
       const up = Object.keys(cur).map((g) => [g, cur[g] - (old[g] || 0)]).sort((a, b) => b[1] - a[1])[0];
@@ -168,8 +197,8 @@ const Money = (() => {
     const cf = sum(txs(y, m).filter((t) => t.cat === 'cafe' || t.cat === 'ship').map((t) => t.amt));
     if (cf > 2e5) r.push(['', '🧋 Cà phê và đồ ăn đặt', `${moneyShort(cf)} tháng này, cả năm sẽ khoảng ${moneyShort((cf / p.day) * 365)}.`]);
     const inc = incomeOf(y, m);
-    if (inc && !p.now) r.push([inc >= p.spent ? 'good' : 'bad', `Để dành được ${pct(inc - p.spent, inc)}% thu nhập`, 'Nhiều người đặt mốc khoảng 20%.']);
-    return r.slice(0, 4);
+    if (inc && !p.now) r.push([inc >= p.spent ? 'good' : 'bad', `Để dành được ${pct(inc - p.spent, inc)}% thu nhập`, `Mốc của bạn là ${Custom.num('save')}%.`]);
+    return r.filter((x) => !Custom.hidden(x[1])).slice(0, 4);
   }
-  return { GROUPS: GROUPS_, INCOME, CATS, cat, wallets, list, month, monthKey, txs, outs, byGroup, add, balance, billsOf, pace, parse, guess, learn, insights };
+  return { groups, columnsOf, KINDS, cat, wallets, list, month, monthKey, txs, outs, byGroup, add, balance, billsOf, pace, parse, guess, learn, insights };
 })();

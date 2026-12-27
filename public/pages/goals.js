@@ -116,6 +116,9 @@
       empty: 'Quỹ đã có sẵn từ trước thì ghi một khoản cho số dư đầu năm.' },
   ];
 
+  Custom.def('funds', { title: 'Quỹ và mục tiêu năm', area: 'Tiền', at: ['finance'], keep: true, hint: 'Thêm quỹ riêng của bạn, ví dụ Quỹ mua nhà. Bỏ một quỹ thì các khoản đã ghi vẫn còn.', make: () => FUNDS.map((F) => ({ id: F.id, name: F.title })) });
+  const fundOf = (x) => ({ now: 'Đang có trong quỹ', neg: true, empty: 'Chưa có khoản nào.', ...FUNDS.find((F) => F.id === x.id), id: x.id, title: x.name });
+
   function fundCard(key, doc, F) {
     const f = (doc[F.id] ??= { target: null, auto: !!F.auto, entries: [] });
     f.entries ??= [];
@@ -182,6 +185,6 @@
   PAGES.finance = () => {
     const key = `finance/${ui.y}`;
     const doc = get(key);
-    return h('div', { class: 'stack' }, h('div', { class: 'finance-grid' }, FUNDS.map((F) => fundCard(key, doc, F))), MoneyPages.pots());
+    return h('div', { class: 'stack' }, h('div', { class: 'finance-grid' }, Custom.list('funds').map((x) => fundCard(key, doc, fundOf(x)))), h('div', { class: 'row' }, Custom.link('funds', 'Thêm, sửa quỹ')), MoneyPages.pots());
   };
 }

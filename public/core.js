@@ -232,7 +232,7 @@ const GROUPS = [
   { id: 'money', name: 'Tiền', art: 'wallet', pages: [['expense', 'Thu chi'], ['budget', 'Ngân sách'], ['wallet', 'Ví, nợ'], ['finance', 'Mục tiêu'], ['advice', 'Cố vấn']] },
   { id: 'fate', name: 'Vận mệnh', art: 'yin-yang', pages: [['luan', 'Luận giải'], ['almanac', 'Hoàng đạo'], ['natal', 'Bản đồ sao'], ['tuvi', 'Tử vi'], ['tutru', 'Tứ trụ'], ['tarot', 'Tarot']] },
 ];
-const groupOf = (sec) => GROUPS.find((g) => g.pages.some(([id]) => id === sec));
+const groupOf = (sec) => GROUPS.find((g) => g.pages.some(([id]) => id === sec)) || Custom.homeOf(sec);
 const hueOf = (sec) => peek('settings')?.hues?.[sec] ?? SECTIONS[sec][1];
 
 /* ---------- Dialog ---------- */
@@ -344,8 +344,8 @@ function pickMonth(go) {
 }
 
 /* ---------- Số liệu dùng chung giữa các trang ---------- */
-const EXPENSE_CATS = [['rental', 'Nhà ở'], ['family', 'Gia đình'], ['food', 'Ăn uống'], ['commute', 'Đi lại'], ['essentials', 'Thiết yếu'], ['unexpected', 'Phát sinh'], ['self', 'Bản thân']];
-const expenseLimit = () => peek('settings')?.expenseLimit ?? 11000000;
+/* Hạn mức chi: mức riêng của tháng nếu có, rồi tới mức chung. Chưa đặt thì null, không bịa số mẫu */
+const expenseLimit = (y, m) => { const s = peek('settings') || {}; return (s.limits?.[`${y}-${m}`] ?? s.expenseLimit) || null; };
 const spentOf = (y, m) => sum(Object.values(peek(`expense/${y}-${m}`)?.days || {}).flatMap((d) => Object.values(d))) + sum((peek(`expense/${y}-${m}`)?.tx || []).filter((t) => t.t === 'out').map((t) => t.amt));
 /* Thu = số tổng tự gõ + các khoản thu trong sổ; chưa có gì thì null */
 const incomeOf = (y, m) => { const e = peek(`expense/${y}-${m}`), tx = (e?.tx || []).filter((t) => t.t === 'in'); return e?.income == null && !tx.length ? null : (e.income || 0) + sum(tx.map((t) => t.amt)); };
@@ -411,8 +411,11 @@ function burst(at, mark) {
 }
 
 let drawn = null;
+let drawCount = 0;                      // số lần vẽ trang, để biết khi nào bảng tra cần dựng lại
 let drawnDay = '';
 function render() {
+  drawCount++;
+  Custom.menu();
   const sec = section();
   const page = document.getElementById('page');
   const same = drawn === sec;
@@ -436,7 +439,8 @@ function render() {
     group.pages.length < 2 ? null : h('nav', { class: 'seg', 'aria-label': `Các trang trong nhóm ${group.name}` }, group.pages.map(([id, label]) => h('a', { href: `#/${id}`, 'aria-current': id === sec ? 'page' : null }, id === sec ? h('i', { class: 'pill segpill' }) : null, label))),
     h('div', { class: 'pagetitle' }, sec === 'home' ? PAGES.homeTitle() : h('h1', {}, SECTIONS[sec][0]),
       SECTIONS[sec][2] && periodPicker(SECTIONS[sec][2]),
-h('button', { type: 'button', class: 'swatch', 'aria-label': 'Giao diện', onclick: () => Look.open(sec) }, icon('image'), 'Giao diện')));
+      h('div', { class: 'pagetools' }, h('button', { type: 'button', class: 'swatch', 'aria-label': 'Tuỳ biến', onclick: () => Custom.open(sec) }, icon('edit'), 'Tuỳ biến'),
+        h('button', { type: 'button', class: 'swatch', 'aria-label': 'Giao diện', onclick: () => Look.open(sec) }, icon('image'), 'Giao diện'))));
   const warn = oldServer && h('p', { class: 'oldserver', role: 'alert' }, 'Planner vừa được cập nhật nhưng bản cũ vẫn chạy ngầm, nên thiếu tính năng mới. Đóng cửa sổ My Planner ở thanh taskbar, rồi mở lại start-planner.bat.');
   page.replaceChildren(...[warn, head, body].flat(9).filter((x) => x != null && x !== false));
   growAll(page);

@@ -40,6 +40,7 @@ start-planner.bat      khởi động trên Windows
 public/
 ├── index.html         danh sách file CSS và JS, nạp theo thứ tự
 ├── core.js            hàm tạo giao diện, dữ liệu, điều hướng, hộp thoại
+├── custom.js          tuỳ biến: danh sách sửa được, mốc số, menu
 ├── look.js            hộp Giao diện, dọn file
 ├── fit.js             tự canh ảnh vào khung, hộp Chỉnh khung
 ├── motion.js          hiệu ứng, hạt bay, sticker động
@@ -64,7 +65,7 @@ Các file trong `public` dùng chung phạm vi toàn cục, nên thứ tự tron
 
 | Khoá | Nội dung |
 |---|---|
-| `settings` | Giao diện chung (`look`), giao diện từng trang (`looks`), màu, sticker, ảnh, font, cảm xúc tự tạo (`moods`) |
+| `settings` | Giao diện chung (`look`), giao diện từng trang (`looks`), màu, sticker, ảnh, font, cảm xúc tự tạo (`moods`), danh sách đã sửa (`custom`), mốc số (`nums`), gợi ý đã ẩn (`hidden`), hạn mức chung (`expenseLimit`) và riêng từng tháng (`limits`) |
 | `profile` | Tên, ngày giờ sinh, nơi sinh, giới tính |
 | `month/Y-M` | To-do, tâm trạng và bài nhật ký theo ngày |
 | `overview/Y` | Ghi chú trên lịch năm |
@@ -153,6 +154,10 @@ Ví dụ trang `books`:
    };
    ```
 5. Thêm thẻ `<script src="/pages/books.js"></script>` vào `index.html`, trước dòng gọi `boot()`.
+
+### Cho người dùng sửa một danh sách
+
+Khai báo bằng `Custom.def('mã', { title, area, at: ['trang'], cols, make: () => [{ id, name }] })`, rồi đọc bằng `Custom.list('mã')`. Bảng sửa và mục trong nút Tuỳ biến tự có. `id` của dòng gốc phải cố định vì dữ liệu cũ trỏ tới nó. Dòng bị bỏ chỉ mang `hide`, nên tra tên cũ thì dùng `Custom.find`.
 
 | Hàm trong `core.js` | Việc |
 |---|---|

@@ -2,6 +2,10 @@
 'use strict';
 const TarotPage = (() => {
   const { SPREADS, TOPIC, of } = TarotMore;
+  /* Mỗi vị trí một dòng "Tên: ý nghĩa". Trải bài giữ lại vị trí lúc rút, nên sửa kiểu trải sau này không làm sai bài cũ */
+  Custom.def('spreads', { title: 'Kiểu trải bài', area: 'Vận mệnh', at: ['tarot'], hint: 'Tự đặt kiểu trải của bạn, từ 1 đến 12 lá.', cols: [['name', 'Tên', 'text'], ['about', 'Dùng khi nào', 'text'], ['spots', 'Vị trí, mỗi dòng một lá', 'long', 'Mình: đang ở đâu\nBước tiếp: việc nên làm']], blank: () => ({ about: '', spots: 'Lá 1: Điều cần biết\nLá 2: Điều nên làm' }),
+    make: () => Object.entries(SPREADS).map(([id, [name, about, spots]]) => ({ id, name, about, spots: spots.map(([a, b]) => `${a}: ${b}`).join('\n') })) });
+  const spreadOf = (id) => { const x = Custom.find('spreads', id), spots = (x?.spots || '').split('\n').filter((l) => l.trim()).slice(0, 12).map((l) => { const i = l.indexOf(':'); return i < 0 ? [l.trim(), ''] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }); return [x?.name || 'Trải bài', x?.about || '', spots.length ? spots : [['Lá 1', 'Điều cần biết']]]; };
   const face = (i, rev, small) => h('img', { class: `tarot-card${rev ? ' rev' : ''}${small ? ' small' : ''}`, src: Tarot.card(i).img, alt: `${Tarot.card(i).en}${rev ? ', lá ngược' : ''}`, width: 500, height: 863, loading: small ? 'lazy' : 'eager' });
   const drawnOn = (y, m, d) => peek(`tarot/${y}`)?.draws?.[`${m}-${d}`];
   const topics = (i) => { const t = of(i); return h('dl', { class: 'tarot-topics' }, [['Tình cảm', t.love], ['Công việc', t.work], ['Tiền bạc', t.cash]].map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])); };
@@ -16,23 +20,23 @@ const TarotPage = (() => {
 
   /* ---------- Trải bài ---------- */
   function start(kind) {
-    const [name, about, spots] = SPREADS[kind]; let topic = kind === 'love' ? 'love' : 'all';
+    const [name, about, spots] = spreadOf(kind); let topic = kind === 'love' ? 'love' : 'all';
     const q = h('input', { type: 'text', autocomplete: 'off', maxlength: 200, placeholder: kind === 'pick' ? 'Ở lại hay chuyển việc?' : 'Điều bạn muốn hỏi (để trống cũng được)' });
     const pick = live(() => h('div', { class: 'pick wrap', role: 'group', 'aria-label': 'Chủ đề' }, Object.entries(TOPIC).map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(topic === k), onclick: () => { topic = k; pick.refresh(); } }, t))));
     const d = dialog(name, h('p', { class: 'muted' }, about), h('label', { class: 'fate-field' }, h('span', {}, 'Câu hỏi'), q), pick, h('footer', {}, btn('Huỷ', () => d.close()), btn(`Trải ${spots.length} lá`, () => {
       const cards = []; while (cards.length < spots.length) { const c = Tarot.draw(); if (!cards.some((x) => x.card === c.card)) cards.push(c); }
-      const t = today(), doc = get(`tarot/${t.y}`, () => ({ draws: {} })), r = { id: uid(), m: t.m, d: t.d, kind, topic, q: q.value.trim(), cards, note: '' };
+      const t = today(), doc = get(`tarot/${t.y}`, () => ({ draws: {} })), r = { id: uid(), m: t.m, d: t.d, kind, topic, q: q.value.trim(), cards, spots, note: '' };
       (doc.spreads ??= []).push(r); save(`tarot/${t.y}`); d.close(); ui.y = t.y; ui.m = t.m; saveUi(); render(); openSpread(t.y, r, true);
     }, { kind: 'primary' })));
     q.focus();
   }
   function openSpread(y, r, fresh) {
-    const [name, , spots] = SPREADS[r.kind], key = `tarot/${y}`, shown = r.cards.map(() => !fresh);
+    const [name, , now_] = spreadOf(r.kind), old = r.spots || now_, spots = r.cards.map((_, i) => old[i] || [`Lá ${i + 1}`, '']), key = `tarot/${y}`, shown = r.cards.map(() => !fresh);
     const box = live(() => [
       h('div', { class: `t-spread n${spots.length}` }, r.cards.map((c, i) => h('div', {}, shown[i] ? h('button', { type: 'button', class: 't-face', 'aria-label': `${spots[i][0]}: ${Tarot.card(c.card).en}, xem nghĩa lá`, onclick: () => openCard(c.card) }, face(c.card, c.rev, true)) : h('button', { type: 'button', class: 'tarot-back t-back', 'aria-label': `Lật lá ${spots[i][0]}`, onclick: () => { shown[i] = true; box.refresh(); } }, icon('star')), h('b', {}, spots[i][0])))),
       shown.some((x) => !x) ? h('div', { class: 'row' }, h('span', { class: 'muted' }, 'Bấm từng lá để lật.'), btn('Lật hết', () => { shown.fill(true); box.refresh(); }, { kind: 'small' })) : null,
       h('ol', { class: 't-lines' }, r.cards.map((c, i) => { if (!shown[i]) return null; const k = Tarot.card(c.card), [w, t] = c.rev ? k.down : k.up, tp = of(c.card)[r.topic];
-        return h('li', {}, h('small', { class: 'muted' }, `${spots[i][0]}. ${spots[i][1]}`), h('b', {}, `${k.en}${c.rev ? ' (ngược)' : ''}: ${w}`), h('p', {}, t), tp ? h('p', { class: 't-topic' }, `${TOPIC[r.topic]}: ${tp}.${c.rev ? ' Lá ngược nên phần này đang bị cản hoặc chậm lại.' : ''}`) : null); })),
+        return h('li', {}, h('small', { class: 'muted' }, spots[i].filter(Boolean).join('. ')), h('b', {}, `${k.en}${c.rev ? ' (ngược)' : ''}: ${w}`), h('p', {}, t), tp ? h('p', { class: 't-topic' }, `${TOPIC[r.topic]}: ${tp}.${c.rev ? ' Lá ngược nên phần này đang bị cản hoặc chậm lại.' : ''}`) : null); })),
       shown.every(Boolean) ? h('section', { class: 't-sum' }, h('h3', {}, 'Nhìn chung'), TarotMore.sum(r).map(([k, t]) => h('p', {}, h('b', {}, `${k}: `), t))) : null], 'stack');
     const d = dialog(name, r.q ? h('p', { class: 't-q' }, `“${r.q}”`) : null, box, h('label', { class: 'fate-field' }, h('span', {}, 'Ghi lại suy nghĩ'), autoText(r.note, (v) => { const x = get(key).spreads.find((z) => z.id === r.id); if (x) { x.note = v; save(key); } }, { label: 'Ghi lại suy nghĩ', placeholder: 'Sau này đọc lại xem có đúng không' })),
       h('footer', {}, btn('Xoá', () => { d.close(); removeWithUndo(key, () => { const doc = get(key); doc.spreads = doc.spreads.filter((z) => z.id !== r.id); }, 'Đã xoá trải bài'); }, { kind: 'm-del' }), btn('Đóng', () => d.close())));
@@ -59,9 +63,9 @@ const TarotPage = (() => {
   }
   function spreadView(y, m) {
     const xs = (peek(`tarot/${y}`)?.spreads || []).filter((r) => r.m === m).reverse();
-    return [h('div', { class: 't-kinds' }, Object.entries(SPREADS).map(([k, [name, about, spots]]) => h('button', { type: 'button', class: 'card t-kind', onclick: () => start(k) }, h('span', { class: 't-dots', 'aria-hidden': 'true' }, spots.map(() => h('i'))), h('b', {}, name), h('span', { class: 'muted' }, about)))),
+    return [h('div', { class: 't-kinds' }, Custom.list('spreads').map(({ id: k }) => [k, spreadOf(k)]).map(([k, [name, about, spots]]) => h('button', { type: 'button', class: 'card t-kind', onclick: () => start(k) }, h('span', { class: 't-dots', 'aria-hidden': 'true' }, spots.map(() => h('i'))), h('b', {}, name), h('span', { class: 'muted' }, about)))), h('div', { class: 'row' }, Custom.link('spreads', 'Thêm, sửa kiểu trải')),
       h('h2', {}, `Đã trải trong tháng ${m}`),
-      xs.length ? h('ul', { class: 't-log' }, xs.map((r) => h('li', {}, h('button', { type: 'button', class: 'card', onclick: () => openSpread(y, r) }, h('span', { class: 't-thumbs' }, r.cards.slice(0, 5).map((c) => face(c.card, c.rev, true))), h('span', { class: 'm-what' }, h('b', {}, r.q || SPREADS[r.kind][0]), h('small', {}, `${r.d}/${r.m}, ${SPREADS[r.kind][0]}${r.note ? `. ${r.note.slice(0, 80)}` : ''}`)))))) : h('p', { class: 'empty' }, 'Chưa có trải bài nào. Chọn một kiểu ở trên để bắt đầu.')];
+      xs.length ? h('ul', { class: 't-log' }, xs.map((r) => h('li', {}, h('button', { type: 'button', class: 'card', onclick: () => openSpread(y, r) }, h('span', { class: 't-thumbs' }, r.cards.slice(0, 5).map((c) => face(c.card, c.rev, true))), h('span', { class: 'm-what' }, h('b', {}, r.q || spreadOf(r.kind)[0]), h('small', {}, `${r.d}/${r.m}, ${spreadOf(r.kind)[0]}${r.note ? `. ${r.note.slice(0, 80)}` : ''}`)))))) : h('p', { class: 'empty' }, 'Chưa có trải bài nào. Chọn một kiểu ở trên để bắt đầu.')];
   }
   function libraryView(y) {
     const seen = {}, doc = peek(`tarot/${y}`); [...Object.values(doc?.draws || {}), ...(doc?.spreads || []).flatMap((r) => r.cards)].forEach((c) => { seen[c.card] = (seen[c.card] || 0) + 1; });

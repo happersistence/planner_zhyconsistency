@@ -37,7 +37,7 @@ const Advice = (() => {
     const past = back(y, m, 3).filter(([a, b]) => spentOf(a, b) > 0), use = past.length ? past : spentOf(y, m) > 0 ? [[y, m]] : [], avg = (fn) => (use.length ? sum(use.map(([a, b]) => fn(a, b))) / use.length : 0);
     const incs = [[y, m], ...past].map(([a, b]) => incomeOf(a, b)).filter((v) => v > 0), inc = incs.length ? sum(incs) / incs.length : null, spend = avg(spentOf), g = {};
     use.forEach(([a, b]) => Object.entries(Money.byGroup(a, b)).forEach(([k, v]) => { g[k] = (g[k] || 0) + v / use.length; }));
-    const need = sum(['food', 'rental', 'commute', 'essentials'].map((k) => g[k])), money_ = peek('money') || {}, left = (v) => v.amt - sum((v.pays || []).map((p) => p.amt));
+    const need = sum(Custom.all('mgroups').filter((x) => x.kind === 'need').map((x) => g[x.id])), money_ = peek('money') || {}, left = (v) => v.amt - sum((v.pays || []).map((p) => p.amt));
     const debts = (money_.debts || []).filter((v) => v.dir !== 'lent' && left(v) > 0).map((v) => ({ ...v, left: left(v) })), have = sum(Money.wallets().map(Money.balance).filter((b) => b > 0)), pots = money_.pots || [], safe = sum(pots.filter((p) => /dự phòng|khẩn cấp/i.test(p.name)).map((p) => p.have));
     return { months: use.length, inc, spend, g, need, debts, owe: sum(debts.map((v) => v.left)), have, safe, pots, bills: Money.billsOf(y, m) };
   }
@@ -46,11 +46,11 @@ const Advice = (() => {
     const p = Money.pace(y, m), xs = [];
     const put = (name, v, text) => xs.push({ name, v: v == null ? null : Math.round(clamp(v, 0, 100)), text });
     const rate = f.inc && f.months ? (f.inc - f.spend) / f.inc : null;
-    put('Để dành', rate == null ? null : rate / 0.2 * 100, rate == null ? 'Ghi thu nhập để tính.' : `${rate < 0 ? 'Chi nhiều hơn thu' : `Giữ lại ${Math.round(rate * 100)}% thu nhập`}, mốc nên có là 20%.`);
+    put('Để dành', rate == null ? null : rate / (Custom.num('save') / 100) * 100, rate == null ? 'Ghi thu nhập để tính.' : `${rate < 0 ? 'Chi nhiều hơn thu' : `Giữ lại ${Math.round(rate * 100)}% thu nhập`}, mốc của bạn là ${Custom.num('save')}%.`);
     const months = f.need ? (f.safe || f.have) / f.need : null;
-    put('Dự phòng', months == null ? null : months / 3 * 100, months == null ? 'Ghi vài khoản chi để tính.' : `Nếu mất thu nhập, sống được khoảng ${months.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tháng. Mốc nên có là 3 đến 6 tháng.`);
+    put('Dự phòng', months == null ? null : months / Custom.num('months') * 100, months == null ? 'Ghi vài khoản chi để tính.' : `Nếu mất thu nhập, sống được khoảng ${months.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tháng. Mốc của bạn là ${Custom.num('months')} tháng.`);
     put('Nợ', f.inc ? 100 - f.owe / (f.inc * 3) * 100 : f.owe ? null : 100, f.owe ? `Đang nợ ${money(f.owe)}${f.inc ? `, bằng ${(f.owe / f.inc).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tháng thu nhập` : ''}.` : 'Không có nợ.');
-    put('Giữ hạn mức', p.day ? (p.forecast || p.spent) <= p.limit ? 100 : 100 - ((p.forecast || p.spent) - p.limit) / p.limit * 200 : null, `${p.forecast ? 'Dự kiến' : 'Đã'} chi ${moneyShort(p.forecast || p.spent)} trên hạn mức ${moneyShort(p.limit)}.`);
+    put('Giữ hạn mức', p.day && p.limit ? (p.forecast || p.spent) <= p.limit ? 100 : 100 - ((p.forecast || p.spent) - p.limit) / p.limit * 200 : null, p.limit == null ? 'Chưa đặt hạn mức nên chưa chấm.' : `${p.forecast ? 'Dự kiến' : 'Đã'} chi ${moneyShort(p.forecast || p.spent)} trên hạn mức ${moneyShort(p.limit)}.`);
     const ok = xs.filter((x) => x.v != null);
     return { xs, all: ok.length >= 2 ? Math.round(sum(ok.map((x) => x.v)) / ok.length) : null };
   }
@@ -60,8 +60,9 @@ const Advice = (() => {
     if (!f.months) return [['', 'Ghi sổ vài ngày trước đã', 'Khi có số liệu, trang này chỉ ra tiền đang chảy đi đâu và nên bớt chỗ nào.', link('expense', 'Mở sổ thu chi')]];
     if (f.inc == null) push('', 'Ghi thu nhập', 'Chưa có thu nhập nên chưa chia tiền theo tỷ lệ được. Gõ "lương 15tr ck" ở Sổ thu chi.', link('expense', 'Ghi thu nhập'));
     if (f.inc && f.spend > f.inc) push('bad', `Mỗi tháng đang hụt ${money(nice(f.spend - f.inc))}`, 'Chi nhiều hơn thu. Bớt khoản linh hoạt trước: ăn ngoài, mua sắm, đặt đồ ăn. Đừng bù bằng thẻ tín dụng.');
+    if (p.now && p.limit == null) push('', 'Đặt hạn mức cho tháng', 'Chọn một mức theo nhu cầu, planner chia ra mỗi ngày còn tiêu được bao nhiêu.', btn('Chọn mức', () => MoneyPages.limitDialog(y, m), { kind: 'small' }));
     if (p.now && p.left > 0 && p.days > 1) push('good', `Từ giờ tới cuối tháng: ${money(nice(p.left / p.days))} mỗi ngày`, `Còn ${money(p.left)} cho ${p.days} ngày, đã trừ hoá đơn chưa trả.`);
-    const late = f.bills.filter((b) => !b.paid && b.gap <= 5); if (late.length) push('bad', `Giữ riêng ${money(sum(late.map((b) => b.amt)))} cho hoá đơn`, `${late.map((b) => b.name).join(', ')} tới hạn trong 5 ngày hoặc đã quá hạn.`, link('budget', 'Xem hoá đơn'));
+    const late = f.bills.filter((b) => !b.paid && b.gap <= Custom.num('billDays')); if (late.length) push('bad', `Giữ riêng ${money(sum(late.map((b) => b.amt)))} cho hoá đơn`, `${late.map((b) => b.name).join(', ')} tới hạn trong ${Custom.num('billDays')} ngày hoặc đã quá hạn.`, link('budget', 'Xem hoá đơn'));
     const flex = Money.txs(y, m).concat(...back(y, m, 2).map(([a, b]) => Money.txs(a, b))).filter((t) => t.t === 'out'), by = {}; flex.forEach((t) => { (by[t.cat] ??= []).push(t.amt); });
     const n = Math.max(1, new Set([[y, m], ...back(y, m, 2)].filter(([a, b]) => Money.txs(a, b).length).map(String)).size);
     const leak = ['cafe', 'ship', 'an', 'mua', 'giai'].filter((c) => by[c]?.length >= 4).map((c) => [c, sum(by[c]) / n, by[c].length / n]).sort((a, b) => b[1] - a[1])[0];
@@ -69,46 +70,53 @@ const Advice = (() => {
     const days = {}; Money.outs(y, m).forEach((t) => { if (t.cat !== 'nha' && !t.bill && t.cat !== 'rental') days[t.d] = (days[t.d] || 0) + t.amt; });
     const we = [], wd = []; for (let d = 1; d <= p.day; d++) (dow(y, m, d) % 6 ? wd : we).push(days[d] || 0);
     if (we.length >= 2 && wd.length >= 5 && sum(we) / we.length > 1.6 * (sum(wd) / wd.length) && sum(wd)) push('', 'Cuối tuần tiêu mạnh tay hơn', `Trung bình ${money(nice(sum(we) / we.length))} mỗi ngày cuối tuần, ngày thường ${money(nice(sum(wd) / wd.length))}. Đặt trước một khoản cho cuối tuần, hết là dừng.`);
-    const goal = nice(f.need * 3); if (f.need && (f.safe || 0) < goal) push('', `Quỹ dự phòng nên có ${money(goal)}`, `Bằng 3 tháng chi thiết yếu của bạn. Bỏ vào ${money(nice(goal / 12))} mỗi tháng thì đủ sau một năm.`, link('finance', f.safe ? 'Mở hũ' : 'Tạo hũ'));
+    const goal = nice(f.need * Custom.num('months')); if (f.need && (f.safe || 0) < goal) push('', `Quỹ dự phòng nên có ${money(goal)}`, `Bằng ${Custom.num('months')} tháng chi thiết yếu của bạn. Bỏ vào ${money(nice(goal / 12))} mỗi tháng thì đủ sau một năm.`, link('finance', f.safe ? 'Mở hũ' : 'Tạo hũ'));
     if (f.debts.length) { const s = [...f.debts].sort((a, b) => a.left - b.left)[0]; push('', `Trả ${s.who} trước`, `Khoản nhỏ nhất, còn ${money(s.left)}. Xong một khoản thì dồn tiền đó sang khoản kế. Nếu có khoản tính lãi cao, trả khoản đó trước.`, link('wallet', 'Mở vay nợ')); }
-    if (f.inc && f.spend < f.inc * 0.8) push('good', 'Đang để dành trên 20%', `Mỗi tháng dư khoảng ${money(nice(f.inc - f.spend))}. Đủ quỹ dự phòng rồi thì cho phần dư đi gửi tiết kiệm, đừng để hết trong ví.`);
-    return r.slice(0, 8);
+    if (f.inc && f.spend < f.inc * (1 - Custom.num('save') / 100)) push('good', `Đang để dành trên ${Custom.num('save')}%`, `Mỗi tháng dư khoảng ${money(nice(f.inc - f.spend))}. Đủ quỹ dự phòng rồi thì cho phần dư đi gửi tiết kiệm, đừng để hết trong ví.`);
+    return r.filter((x) => !Custom.hidden(x[1])).slice(0, Custom.num('tips'));
   }
 
   /* ---------- Các cách chia tiền ---------- */
-  const WAYS = {
-    '50/30/20': ['Dễ theo nhất, hợp khi thu nhập đều.', [['Thiết yếu', 50, ['food', 'rental', 'commute', 'essentials']], ['Mong muốn', 30, ['self', 'family', 'unexpected']], ['Để dành, trả nợ', 20, null]]],
-    '6 chiếc hũ': ['Hợp khi muốn mỗi đồng có một việc.', [['Thiết yếu', 55, ['food', 'rental', 'commute', 'essentials']], ['Hưởng thụ, học tập', 20, ['self', 'unexpected']], ['Cho đi, gia đình', 5, ['family']], ['Tự do tài chính và tiết kiệm dài hạn', 20, null]]],
-    '80/20': ['Trả cho mình trước rồi tiêu thoải mái phần còn lại.', [['Tiêu', 80, ['food', 'rental', 'commute', 'essentials', 'self', 'family', 'unexpected']], ['Để dành ngay khi có lương', 20, null]]],
-    '70/20/10': ['Hợp khi đang có nợ hoặc gửi tiền về nhà.', [['Sống', 70, ['food', 'rental', 'commute', 'essentials', 'self', 'unexpected']], ['Để dành', 20, null], ['Trả nợ, gia đình', 10, ['family']]]],
-  };
+  const pc = [0, 100];
+  Custom.def('ways', { title: 'Cách chia tiền', area: 'Tiền', at: ['advice', 'budget'], hint: 'Bốn phần nên cộng lại bằng 100%. Phần nào để 0 thì gộp vào phần đứng trước.', cols: [['name', 'Tên', 'text'], ['why', 'Hợp khi nào', 'text'], ['need', 'Thiết yếu %', 'num', pc], ['want', 'Mong muốn %', 'num', pc], ['give', 'Gia đình, cho đi %', 'num', pc], ['save', 'Để dành, trả nợ %', 'num', pc]], blank: () => ({ why: '', need: 50, want: 25, give: 5, save: 20 }),
+    make: () => [['50/30/20', 'Dễ theo nhất, hợp khi thu nhập đều.', 50, 30, 0, 20], ['6 chiếc hũ', 'Hợp khi muốn mỗi đồng có một việc.', 55, 20, 5, 20], ['80/20', 'Trả cho mình trước rồi tiêu thoải mái phần còn lại.', 80, 0, 0, 20], ['70/20/10', 'Hợp khi đang có nợ hoặc gửi tiền về nhà.', 70, 0, 10, 20]].map(([name, why, need, want, give, save_]) => ({ id: name, name, why, need, want, give, save: save_ })) });
+  /* Các phần của một cách chia; phần 0% gộp vào phần trước nó */
+  function partsOf(w) {
+    const r = [];
+    for (const [k, name] of Money.KINDS) { if (w[k] || !r.length) r.push({ name, p: w[k] || 0, kinds: [k] }); else { r.at(-1).kinds.push(k); if (r.length === 1 && r[0].kinds.length === 3) r[0].name = 'Tiêu'; } }
+    return [...r, ...(w.save ? [{ name: 'Để dành, trả nợ', p: w.save, kinds: null }] : [])];
+  }
   let way = '50/30/20';
   function plan(y, m, f) {
-    const g = Money.byGroup(y, m), box = live(() => { const [why, rows] = WAYS[way], inc = incomeOf(y, m) || f.inc, spent = spentOf(y, m);
-      return [h('div', { class: 'pick wrap', role: 'group', 'aria-label': 'Cách chia' }, Object.keys(WAYS).map((k) => h('button', { type: 'button', 'aria-pressed': String(k === way), onclick: () => { way = k; box.refresh(); } }, k))), h('p', { class: 'muted' }, why),
-        inc ? h('ul', { class: 'ad-plan' }, rows.map(([name, p, ks]) => { const cap = inc * p / 100, v = ks ? sum(ks.map((k) => g[k])) : Math.max(0, inc - spent), over = ks && v > cap;
-          return h('li', {}, h('span', {}, h('b', {}, `${name} ${p}%`), h('span', { class: `num ${over ? 'm-bad' : 'muted'}` }, `${moneyShort(v)} / ${moneyShort(cap)}`)), progress(v, cap, { label: name, over }), h('small', { class: 'muted' }, ks ? over ? `Vượt ${money(nice(v - cap))}.` : `Còn ${money(nice(cap - v))}.` : v >= cap ? 'Đạt mốc.' : `Thiếu ${money(nice(cap - v))} nữa để đạt mốc.`)); })) : h('p', {}, 'Ghi thu nhập tháng này để xem bạn đang lệch ở đâu.')]; }, 'stack');
-    return h('section', { class: 'card stack' }, h('header', { class: 'm-head' }, h('h2', {}, 'Chia tiền tháng này'), h('a', { class: 'btn small', href: '#/budget' }, 'Đặt ngân sách')), box);
+    const g = Money.byGroup(y, m), box = live(() => { const ws = Custom.list('ways'), w = ws.find((x) => x.id === way) || ws[0], inc = incomeOf(y, m) || f.inc, spent = spentOf(y, m);
+      if (!w) return h('p', { class: 'muted' }, 'Bạn đã bỏ hết cách chia. Thêm một cách của riêng bạn.');
+      const total = sum(['need', 'want', 'give', 'save'].map((k) => w[k]));
+      return [h('div', { class: 'pick wrap', role: 'group', 'aria-label': 'Cách chia' }, ws.map((x) => h('button', { type: 'button', 'aria-pressed': String(x === w), onclick: () => { way = x.id; box.refresh(); } }, x.name))), w.why ? h('p', { class: 'muted' }, w.why) : null, total !== 100 ? h('p', { class: 'm-bad' }, `Các phần đang cộng lại bằng ${total}%.`) : null,
+        inc ? h('ul', { class: 'ad-plan' }, partsOf(w).map(({ name, p, kinds }) => { const cap = inc * p / 100, v = kinds ? sum(Object.keys(g).filter((k) => kinds.includes(cat(k).kind || 'want')).map((k) => g[k])) : Math.max(0, inc - spent), over = kinds && v > cap;
+          return h('li', {}, h('span', {}, h('b', {}, `${name} ${p}%`), h('span', { class: `num ${over ? 'm-bad' : 'muted'}` }, `${moneyShort(v)} / ${moneyShort(cap)}`)), progress(v, cap, { label: name, over }), h('small', { class: 'muted' }, kinds ? over ? `Vượt ${money(nice(v - cap))}.` : `Còn ${money(nice(cap - v))}.` : v >= cap ? 'Đạt mốc.' : `Thiếu ${money(nice(cap - v))} nữa để đạt mốc.`)); })) : h('p', {}, 'Ghi thu nhập tháng này để xem bạn đang lệch ở đâu.')]; }, 'stack');
+    return h('section', { class: 'card stack' }, h('header', { class: 'm-head' }, h('h2', {}, 'Chia tiền tháng này'), h('div', { class: 'row' }, Custom.link('ways', 'Sửa cách chia'), h('a', { class: 'btn small', href: '#/budget' }, 'Đặt ngân sách'))), box);
   }
 
   /* ---------- Máy tính nhỏ ---------- */
+  /* Nhớ số bạn đã gõ cho lần sau */
+  const keep = (k, el, first) => { el.value = peek('settings')?.tools?.[k] ?? first; el.addEventListener('change', () => { (get('settings').tools ??= {})[k] = el.value; save('settings'); }); queueMicrotask(() => el.dispatchEvent(new Event('input'))); return el; };
   const TOOLS = {
     'Có nên mua?': (f, y, m) => { const what = h('input', { type: 'text', placeholder: 'Ví dụ: tai nghe', autocomplete: 'off' }), el = input(0, () => out.refresh(), '2.500.000'), p = Money.pace(y, m);
       const out = live(() => { const n = num(el); if (!n) return h('p', { class: 'muted' }, 'Gõ giá để xem món đồ này bằng bao nhiêu giờ làm.');
-        const free = p.now ? Math.max(0, p.left) : 0, share = free ? n / free : Infinity, h_ = f.inc ? n / (f.inc / 176) : null, small = n < 2e5 || share < 0.1, wait = n < 1e6 ? 1 : n < 5e6 ? 7 : 30;
-        const [k, v] = small && share <= 1 ? ['good', 'Mua được, không ảnh hưởng tháng này.'] : share <= 0.35 ? ['', `Mua được, nhưng chờ ${wait === 1 ? 'qua một đêm' : `${wait} ngày`} rồi quyết.`] : share <= 1 ? ['', `Nặng tay: hết ${Math.round(share * 100)}% phần còn lại của tháng. Nên chờ ${Math.max(7, wait)} ngày hoặc chia ra để dành.`] : ['bad', 'Chưa nên mua lúc này. Vượt phần còn tiêu được của tháng.'];
-        return h('div', { class: `ad-verdict ${k}` }, h('b', {}, v), h('p', {}, [h_ ? `Bằng ${Math.round(h_)} giờ làm việc của bạn (tính 176 giờ một tháng).` : '', share > 0.35 ? ` Để dành ${money(nice(n / 3))} mỗi tháng thì 3 tháng là đủ.` : ''].join('')), h('p', { class: 'muted' }, 'Hỏi mình ba câu: đã có món nào thay được chưa, tháng sau còn thích không, có trả hết một lần được không.')); });
+        const noCap = p.left == null, free = noCap ? Math.max(0, f.inc ? f.inc * (1 - Custom.num('save') / 100) - p.spent - p.due : f.have) : p.now ? Math.max(0, p.left) : 0, rest = noCap ? f.inc ? 'thu nhập còn lại sau khi để dành' : 'số tiền đang có trong ví' : 'phần còn lại của tháng', share = free ? n / free : Infinity, h_ = f.inc ? n / (f.inc / Custom.num('hours')) : null, small = n < 2e5 || share < 0.1, wait = n < 1e6 ? 1 : n < 5e6 ? 7 : 30;
+        const [k, v] = small && share <= 1 ? ['good', 'Mua được, không ảnh hưởng tháng này.'] : share <= 0.35 ? ['', `Mua được, nhưng chờ ${wait === 1 ? 'qua một đêm' : `${wait} ngày`} rồi quyết.`] : share <= 1 ? ['', `Nặng tay: hết ${Math.round(share * 100)}% ${rest}. Nên chờ ${Math.max(7, wait)} ngày hoặc chia ra để dành.`] : ['bad', noCap && !free ? 'Chưa đủ số liệu. Ghi thu nhập hoặc đặt hạn mức trước.' : `Chưa nên mua lúc này. Vượt ${rest}.`];
+        return h('div', { class: `ad-verdict ${k}` }, h('b', {}, v), h('p', {}, [h_ ? `Bằng ${Math.round(h_)} giờ làm việc của bạn (tính ${Custom.num('hours')} giờ một tháng).` : '', share > 0.35 ? ` Để dành ${money(nice(n / 3))} mỗi tháng thì 3 tháng là đủ.` : ''].join('')), h('p', { class: 'muted' }, 'Hỏi mình ba câu: đã có món nào thay được chưa, tháng sau còn thích không, có trả hết một lần được không.')); });
       return [h('div', { class: 'm-two' }, field('Món gì', what), field('Giá', el)), out]; },
     'Chia tiền nhóm': () => { const el = input(0, () => out.refresh(), '1.250.000'), n = h('input', { type: 'number', min: 2, max: 50, value: 4, oninput: () => out.refresh() }), tip = h('input', { type: 'number', min: 0, max: 30, value: 0, oninput: () => out.refresh() });
       const out = live(() => { const v = num(el), k = Number(n.value); if (!v || k < 1) return h('p', { class: 'muted' }, 'Gõ tổng hoá đơn và số người.'); const all = v * (1 + Number(tip.value || 0) / 100), each = Math.ceil(all / k / 1000) * 1000; const text = `Tổng ${money(all)}, ${k} người, mỗi người ${money(each)}.`;
         return h('div', { class: 'ad-verdict' }, h('b', { class: 'num' }, `${money(each)} mỗi người`), h('div', { class: 'row' }, btn('Chép để gửi nhóm', () => navigator.clipboard.writeText(text).then(() => toast('Đã chép.'), () => toast(text)), { kind: 'small' }))); });
       return [field('Tổng hoá đơn', el), h('div', { class: 'm-two' }, field('Số người', n), field('Phí, tip (%)', tip)), out]; },
-    'Gửi tiết kiệm': () => { const a = input(1e7, () => out.refresh()), c = input(1e6, () => out.refresh()), r = h('input', { type: 'number', step: 0.1, min: 0, value: 5, oninput: () => out.refresh() }), t = h('input', { type: 'number', min: 1, max: 40, value: 5, oninput: () => out.refresh() });
-      const out = live(() => { const i = Number(r.value) / 1200, k = Number(t.value) * 12, a0 = num(a) || 0, c0 = num(c) || 0; let v = a0; for (let j = 0; j < k; j++) v = v * (1 + i) + c0; const put = a0 + c0 * k; return h('div', { class: 'ad-verdict good' }, h('b', { class: 'num' }, money(nice(v))), h('p', {}, `Bạn bỏ vào ${money(put)}, tiền lãi ${money(nice(v - put))}. Tính lãi nhập gốc hằng tháng, chưa trừ lạm phát.`)); });
-      return [h('div', { class: 'm-two' }, field('Có sẵn', a), field('Bỏ thêm mỗi tháng', c), field('Lãi suất (% một năm)', r), field('Số năm', t)), out]; },
-    'Trả góp': () => { const a = input(2e7, () => out.refresh()), r = h('input', { type: 'number', step: 0.1, min: 0, value: 24, oninput: () => out.refresh() }), t = h('input', { type: 'number', min: 1, max: 360, value: 12, oninput: () => out.refresh() });
-      const out = live(() => { const p = num(a) || 0, i = Number(r.value) / 1200, k = Number(t.value) || 1, x = i ? p * i / (1 - (1 + i) ** -k) : p / k, extra = x * k - p; return h('div', { class: `ad-verdict ${extra > p * 0.1 ? 'bad' : ''}` }, h('b', { class: 'num' }, `${money(nice(x))} mỗi tháng`), h('p', {}, `Tổng trả ${money(nice(x * k))}, trong đó lãi ${money(nice(extra))}, đắt thêm ${p ? Math.round(extra / p * 100) : 0}%. Hỏi kỹ phí hồ sơ và bảo hiểm, nhiều nơi quảng cáo 0% nhưng tính ở đó.`)); });
-      return [field('Số tiền vay', a), h('div', { class: 'm-two' }, field('Lãi suất dư nợ giảm dần (% một năm)', r), field('Số tháng', t)), out]; },
+    'Gửi tiết kiệm': () => { const a = input(0, () => out.refresh(), '10tr'), c = input(0, () => out.refresh(), '1tr'), r = h('input', { type: 'number', step: 0.1, min: 0, value: 5, oninput: () => out.refresh() }), t = h('input', { type: 'number', min: 1, max: 40, value: 5, oninput: () => out.refresh() });
+      const out = live(() => { const i = Number(r.value) / 1200, k = Number(t.value) * 12, a0 = num(a) || 0, c0 = num(c) || 0; let v = a0; for (let j = 0; j < k; j++) v = v * (1 + i) + c0; const put = a0 + c0 * k; if (!put) return h('p', { class: 'muted' }, 'Gõ số tiền có sẵn hoặc số bỏ thêm mỗi tháng.'); return h('div', { class: 'ad-verdict good' }, h('b', { class: 'num' }, money(nice(v))), h('p', {}, `Bạn bỏ vào ${money(put)}, tiền lãi ${money(nice(v - put))}. Tính lãi nhập gốc hằng tháng, chưa trừ lạm phát.`)); });
+      return [h('div', { class: 'm-two' }, field('Có sẵn', keep('có', a, '')), field('Bỏ thêm mỗi tháng', keep('thêm', c, '')), field('Lãi suất (% một năm)', keep('lãi gửi', r, 5)), field('Số năm', keep('năm', t, 5))), out]; },
+    'Trả góp': () => { const a = input(0, () => out.refresh(), '20tr'), r = h('input', { type: 'number', step: 0.1, min: 0, value: 24, oninput: () => out.refresh() }), t = h('input', { type: 'number', min: 1, max: 360, value: 12, oninput: () => out.refresh() });
+      const out = live(() => { const p = num(a) || 0; if (!p) return h('p', { class: 'muted' }, 'Gõ số tiền định vay.'); const i = Number(r.value) / 1200, k = Number(t.value) || 1, x = i ? p * i / (1 - (1 + i) ** -k) : p / k, extra = x * k - p; return h('div', { class: `ad-verdict ${extra > p * 0.1 ? 'bad' : ''}` }, h('b', { class: 'num' }, `${money(nice(x))} mỗi tháng`), h('p', {}, `Tổng trả ${money(nice(x * k))}, trong đó lãi ${money(nice(extra))}, đắt thêm ${p ? Math.round(extra / p * 100) : 0}%. Hỏi kỹ phí hồ sơ và bảo hiểm, nhiều nơi quảng cáo 0% nhưng tính ở đó.`)); });
+      return [field('Số tiền vay', keep('vay', a, '')), h('div', { class: 'm-two' }, field('Lãi suất dư nợ giảm dần (% một năm)', keep('lãi vay', r, 24)), field('Số tháng', keep('tháng', t, 12))), out]; },
   };
   let tool = 'Có nên mua?';
 
@@ -125,16 +133,18 @@ const Advice = (() => {
     ['Ngân sách từ số 0', 'Zero-based budgeting', 'Thu trừ mọi mục đã phân bằng 0: đồng nào cũng có việc.', 'Hợp khi muốn siết trong vài tháng. Chia hết hạn mức cho các nhóm ở trang Ngân sách.'],
   ];
 
+  Custom.def('theory', { title: 'Lý thuyết quản lý tiền', area: 'Tiền', at: ['advice'], hint: 'Bỏ thẻ không hợp, thêm nguyên tắc của riêng bạn.', cols: [['name', 'Tên', 'text'], ['who', 'Nguồn', 'text'], ['what', 'Nội dung', 'long'], ['how', 'Cách áp dụng', 'long']], make: () => THEORY.map(([name, who, what, how], i) => ({ id: `t${i}`, name, who, what, how })) });
+
   PAGES.advice = () => {
     const { y, m } = ui, f = facts(y, m), s = score(y, m, f), xs = tips(y, m, f), grade = s.all == null ? 'Chưa đủ số liệu' : s.all >= 80 ? 'Vững' : s.all >= 60 ? 'Khá' : s.all >= 40 ? 'Cần chỉnh' : 'Cần siết lại';
     const toolBox = live(() => [h('div', { class: 'pick wrap', role: 'group', 'aria-label': 'Công cụ' }, Object.keys(TOOLS).map((k) => h('button', { type: 'button', 'aria-pressed': String(k === tool), onclick: () => { tool = k; toolBox.refresh(); } }, k))), h('div', { class: 'stack' }, TOOLS[tool](f, y, m))], 'stack');
     return h('div', { class: 'stack' },
       h('section', { class: 'card ad-health' }, h('div', { class: 'ad-ring', role: 'img', 'aria-label': `Điểm tài chính ${s.all ?? 'chưa có'}`, style: { '--p': s.all ?? 0 } }, h('strong', { class: 'num' }, s.all ?? '?'), h('span', {}, grade)),
         h('ul', { class: 'ad-parts' }, s.xs.map((x) => h('li', {}, h('span', {}, h('b', {}, x.name), h('span', { class: 'num muted' }, x.v == null ? 'chưa có' : `${x.v}/100`)), progress(x.v || 0, 100, { label: x.name }), h('small', { class: 'muted' }, x.text))))),
-      h('section', { class: 'stack' }, h('h2', {}, 'Gợi ý cho bạn'), h('div', { class: 'm-tips' }, xs.map(([k, t, d, go]) => h('section', { class: `card m-tip ${k}` }, h('b', {}, t), h('p', { class: 'muted' }, d), go || null)))),
+      h('section', { class: 'stack' }, h('h2', {}, 'Gợi ý cho bạn'), h('div', { class: 'm-tips' }, xs.map(Custom.tip), xs.length ? null : h('p', { class: 'muted' }, 'Không có gợi ý nào lúc này.'))),
       h('div', { class: 'm-budget' }, plan(y, m, f), h('section', { class: 'card stack' }, h('h2', {}, 'Tính nhanh'), toolBox)),
-      h('section', { class: 'card stack' }, h('h2', {}, 'Lý thuyết quản lý tiền'), h('div', { class: 'ad-theory' }, THEORY.map(([t, who, what, how]) => h('details', {}, h('summary', {}, h('b', {}, t), h('small', { class: 'muted' }, who)), h('p', {}, what), h('p', {}, h('b', {}, 'Áp dụng: '), how))))),
+      h('section', { class: 'card stack' }, h('h2', {}, 'Lý thuyết quản lý tiền'), h('div', { class: 'ad-theory' }, Custom.list('theory').map(({ name, who, what, how }) => h('details', {}, h('summary', {}, h('b', {}, name), h('small', { class: 'muted' }, who || '')), what ? h('p', {}, what) : null, how ? h('p', {}, h('b', {}, 'Áp dụng: '), how) : null))), h('div', { class: 'row' }, Custom.link('theory', 'Thêm, sửa nguyên tắc'))),
       h('p', { class: 'muted' }, 'Các mốc phần trăm là quy tắc chung, không phải tư vấn đầu tư.'));
   };
-  return { strip, balances, facts, score };
+  return { strip, balances, facts, score, partsOf };
 })();

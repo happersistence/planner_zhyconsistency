@@ -36,6 +36,8 @@ node server.js --open
 | **Tiền** | Thu chi, Ngân sách, Ví và nợ, Mục tiêu, Cố vấn | Ghi chi tiêu như nhắn tin, đặt hạn mức, nhận gợi ý |
 | **Vận mệnh** | Luận giải, Hoàng đạo, Bản đồ sao, Tử vi, Tứ trụ, Tarot | Lập lá số Đông và Tây rồi đối chiếu |
 
+Nút **Tuỳ biến** ở mọi trang cho đổi tên, thêm, xếp lại và bỏ hầu hết danh sách: menu, mục chi, câu hỏi, cảm xúc, cách chia tiền.
+
 <table>
   <tr>
     <td><img src="docs/anh/nhat-ky.webp" alt="Nhật ký với phổ cảm xúc"></td>

@@ -8,6 +8,10 @@
     month: [['highlights', 'Đáng nhớ nhất trong tháng', 'Khoảnh khắc, thành quả, chuyến đi, người đã gặp'], ['takeaways', 'Bài học', 'Tháng này dạy mình điều gì?'], ['next', 'Trọng tâm tháng sau', 'Một chủ đề, và một việc sẽ nói không']],
     year: [['highlights', "Past Year's Highlights", 'Những khoảnh khắc, thành quả, chuyến đi, người đã gặp đáng nhớ nhất trong năm'], ['takeaways', 'Takeaways', 'Năm qua dạy mình điều gì? Điều gì nên giữ, điều gì nên bỏ?'], ['reflection', 'Reflection', 'Mình đã thay đổi thế nào? Muốn nhắn gì cho bản thân năm tới?']],
   };
+  const NAMES = { day: 'ngày', week: 'tuần', month: 'tháng', year: 'năm' };
+  for (const k of Object.keys(ASK)) Custom.def(`ask_${k}`, { title: `Câu hỏi review ${NAMES[k]}`, area: 'Nhật ký, Review', at: ['review'], hint: 'Bỏ một câu thì những gì đã viết ở câu đó vẫn còn và vẫn hiện.', cols: [['name', 'Câu hỏi', 'text'], ['ph', 'Gợi ý trong ô', 'text']], make: () => ASK[k].map(([id, name, ph]) => ({ id, name, ph })) });
+  /* Câu đang dùng, cộng câu đã bỏ mà kỳ này còn chữ */
+  const asks = (k, doc) => Custom.all(`ask_${k}`).filter((x) => !x.hide || doc[x.id]?.trim?.());
   let kind = 'day', at = null;                 // at = ngày đang xem {y, m, d}
   const move = (p, n) => { const t = new Date(p.y, p.m - 1, p.d + n); return { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() }; };
   const monday = (p) => move(p, -((dow(p.y, p.m, p.d) + 6) % 7));
@@ -51,7 +55,7 @@
     if (k === 'week') xs = daysOf('week', p).map((q) => ['day', q, `${DOW[dow(q.y, q.m, q.d)]} ${q.d}/${q.m}`]);
     if (k === 'month') { const seen = new Set(); xs = daysOf('month', p).map(monday).filter((q) => !seen.has(iso(q.y, q.m, q.d)) && seen.add(iso(q.y, q.m, q.d))).map((q) => ['week', q, `Tuần ${range(q)}`]); }
     if (k === 'year') xs = Array.from({ length: 12 }, (_, i) => ['month', { y: p.y, m: i + 1, d: 1 }, `Tháng ${i + 1}`]);
-    const rows = xs.map(([kk, q, l]) => { const doc = read(kk, q), text = ASK[kk].map(([id]) => doc[id]).filter((v) => typeof v === 'string' && v.trim()); return [kk, q, l, text]; });
+    const rows = xs.map(([kk, q, l]) => { const doc = read(kk, q), text = Custom.all(`ask_${kk}`).map(({ id }) => doc[id]).filter((v) => typeof v === 'string' && v.trim()); return [kk, q, l, text]; });
     return h('section', { class: 'card stack' }, h('h2', {}, { week: 'Review từng ngày', month: 'Review từng tuần', year: 'Review từng tháng' }[k]), h('ul', { class: 'rv-below' }, rows.map(([kk, q, l, text]) => h('li', {}, h('button', { type: 'button', onclick: open(kk, q) }, h('b', { class: 'num' }, l), h('span', { class: text.length ? '' : 'muted' }, text.length ? text.join(' · ').slice(0, 180) : 'Chưa viết'))))));
   }
   PAGES.review = () => {
@@ -61,7 +65,8 @@
       h('div', { class: 'rv-top' }, h('div', { class: 'pick', role: 'group', 'aria-label': 'Kỳ review' }, [['day', 'Ngày'], ['week', 'Tuần'], ['month', 'Tháng'], ['year', 'Năm']].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(kind === v), onclick: () => morph(null, () => { kind = v; render(); }, null, 'fade') }, l))),
         stepper(label(kind, at), () => step(-1), () => step(1)), btn('Hôm nay', () => { at = today(); render(); }, { kind: 'small' })),
       stats(k, p),
-      h('div', { class: `review-grid rv-${k}` }, ASK[k].map(([id, title, placeholder]) => h('section', { class: `review-${id}` }, h('h2', {}, title), autoText(doc[id], (v) => write(k, p, id, v), { label: title, placeholder, class: 'auto review-paper' })))),
+      h('div', { class: `review-grid rv-${k}` }, asks(k, doc).map(({ id, name: title, ph: placeholder }) => h('section', { class: `review-${id}` }, h('h2', {}, title), autoText(doc[id], (v) => write(k, p, id, v), { label: title, placeholder, class: 'auto review-paper' })))),
+      h('div', { class: 'row' }, Custom.link(`ask_${k}`, 'Sửa câu hỏi')),
       h('div', { class: 'm-budget' }, chart(k, p), below(k, p)));
   };
 }
