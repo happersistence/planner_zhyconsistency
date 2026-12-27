@@ -30,7 +30,7 @@
   const step = (n) => { if (kind === 'day') at = move(at, n); else if (kind === 'week') at = move(at, 7 * n); else { const k = at.y * 12 + at.m - 1 + (kind === 'month' ? n : 12 * n); const y = Math.floor(k / 12), m = (k % 12) + 1; at = { y, m, d: Math.min(at.d, daysIn(y, m)) }; } ui.y = at.y; ui.m = at.m; saveUi(); morph(null, render, null, n < 0 ? 'back' : 'go'); };
 
   function numbers(k, p) {
-    const ds = daysOf(k, p).filter((x) => !isFuture(x.y, x.m, x.d)), es = ds.map((x) => Diary.entry(x.y, x.m, x.d)), todos = es.flatMap((e) => (e.todos || []).filter((t) => t.text?.trim())), moods = es.filter((e) => e.mood).map((e) => e.mood);
+    const ds = daysOf(k, p).filter((x) => !isFuture(x.y, x.m, x.d)), es = ds.map((x) => Diary.entry(x.y, x.m, x.d)), todos = ds.flatMap((x) => Todos.of(x.y, x.m, x.d)).filter((t) => t.text?.trim()), moods = es.filter((e) => e.mood).map((e) => e.mood);
     let hit = 0, all = 0; for (const x of ds) { const doc = peek(`habit/${x.y}`); for (const b of doc?.habits || []) { if ((b.from || 1) > x.m) continue; all++; if (doc.log?.[b.id]?.[`${x.m}-${x.d}`]) hit++; } }
     const outs = {}; let spent = 0; for (const x of ds) { const mk = `${x.y}-${x.m}`; (outs[mk] ??= Money.outs(x.y, x.m)).forEach((t) => { if (t.d === x.d) spent += t.amt; }); }
     return { n: ds.length, done: todos.filter((t) => t.done).length, todos: todos.length, habit: all ? pct(hit, all) : null, study: sum(ds.map((x) => studyMin(x.y, x.m, x.d))), spent, posts: sum(es.map((e) => Diary.notesOf(e).length)), mood: moods.length ? sum(moods) / moods.length : null };

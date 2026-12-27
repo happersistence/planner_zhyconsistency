@@ -51,7 +51,7 @@ const Diary = (() => {
     if (!e.mood) delete e.mood;
     if (!e.feels?.length) delete e.feels;
     if (!e.thanks?.some(has)) delete e.thanks;
-    if (!written(e) && !e.notes && !e.todos?.length) delete doc.days[d];
+    if (!written(e) && !e.notes && !e.todos?.length && !e.skip?.length) delete doc.days[d];
     save(keyOf(y, m));
   }
   let typing = null;
@@ -157,7 +157,46 @@ const Diary = (() => {
     return h('div', { class: 'dy-compose' }, avatar(), h('div', {}, text, extra, file));
   }
 
-  function photoView(u, p, id, refresh) { const d = dialog('Ảnh', h('img', { src: u, alt: '', class: 'dy-big' }), h('footer', {}, btn('Bỏ ảnh', () => { d.close(); removeWithUndo(keyOf(p.y, p.m), () => edit(p, id, (n) => { n.photos = n.photos.filter((x) => x !== u); }), 'Đã bỏ ảnh'); }, { kind: 'm-del' }), btn('Chỉnh khung', () => { d.close(); Fit.edit(u, 4 / 3); }), btn('Dùng làm ảnh bìa', () => { get('settings').diaryCover = u; save('settings'); d.close(); render(); }), btn('Đóng', () => d.close()))); d.classList.add('t-dialog'); }
+  function photoView(u, p, id, refresh) { const d = dialog('Ảnh', h('img', { src: u, alt: '', class: 'dy-big' }), h('footer', {}, btn('Bỏ ảnh', () => { d.close(); removeWithUndo(keyOf(p.y, p.m), () => edit(p, id, (n) => { n.photos = n.photos.filter((x) => x !== u); }), 'Đã bỏ ảnh'); }, { kind: 'm-del' }), btn('Chỉnh khung', () => { d.close(); frameDialog(p, id, u); }), btn('Dùng làm ảnh bìa', () => { get('settings').diaryCover = u; save('settings'); d.close(); render(); }), btn('Đóng', () => d.close()))); d.classList.add('t-dialog'); }
+
+  /* ---------- Khung ảnh của bài: n.pic = {w: bề rộng %, r: tỉ lệ ngang/dọc của mỗi ô}. Không có thì để tự động ---------- */
+  const picOf = (p, id) => notesOf(entry(p.y, p.m, p.d)).find((x) => x.id === id)?.pic || {};
+  const setPic = (p, id, v) => edit(p, id, (x) => { const n = { ...x.pic, ...v }; if (!n.w || n.w > 99) delete n.w; if (!n.r) delete n.r; if (n.w || n.r) x.pic = n; else delete x.pic; });
+  const tileOf = (id) => { const b = document.querySelector(`[data-post="${id}"] .dy-pic:last-child button:last-child`); return b?.clientHeight ? b.clientWidth / b.clientHeight : 4 / 3; };
+  function frameDialog(p, id, u) {
+    const first = tileOf(id), NAMES = [[0, 'Tự động'], [1, 'Vuông'], [4 / 3, 'Ngang 4:3'], [16 / 9, 'Rộng 16:9'], [3 / 4, 'Dọc 3:4'], [9 / 16, 'Dọc 9:16']], near = (a, b) => Math.abs(a - b) < 0.02, before = structuredClone(picOf(p, id));
+    const view = live(() => { const v = picOf(p, id); return h('div', { class: 'dy-frame', style: { width: `${v.w || 100}%`, aspectRatio: String(v.r || first) } }, Fit.cover(u)); }, 'dy-framebox');
+    const shape = live(() => { const r = picOf(p, id).r || 0, own = r && !NAMES.some(([v]) => near(v, r)); return h('div', { class: 'pick wrap', role: 'group', 'aria-label': 'Khổ ảnh' }, [...NAMES, ...(own ? [[r, 'Tự kéo']] : [])].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(near(v, r)), onclick: () => { setPic(p, id, { r: v }); shape.refresh(); view.refresh(); } }, l))); });
+    const wide = h('input', { type: 'range', min: 25, max: 100, step: 5, value: picOf(p, id).w || 100, oninput: () => { setPic(p, id, { w: Number(wide.value) }); view.refresh(); } });
+    const d = dialog('Khung ảnh', view, h('div', { class: 'm-field' }, h('span', {}, 'Khổ ảnh'), shape), h('label', { class: 'm-field' }, h('span', {}, 'Bề rộng'), wide), h('p', { class: 'muted' }, 'Áp dụng cho mọi ảnh trong bài. Ngoài bài, kéo góc dưới bên phải của ảnh cũng đổi được cỡ.'),
+      h('div', { class: 'row' }, btn('Chọn phần ảnh hiện ra', () => { if (!picOf(p, id).r) setPic(p, id, { r: Math.round(first * 1000) / 1000 }); d.close(); Fit.edit(u, picOf(p, id).r, { zoom: true }); }, { ico: 'image', kind: 'small' })),
+      h('footer', {}, btn('Huỷ', () => { edit(p, id, (x) => { if (Object.keys(before).length) x.pic = before; else delete x.pic; }); d.close(); }), btn('Xong', () => d.close(), { kind: 'primary' })));
+    d.addEventListener('close', render, { once: true });
+  }
+  /* Kéo một tay cầm: move(dx, dy) khi đang kéo, end() khi thả, tap() khi chỉ bấm, key(dx, dy) cho phím mũi tên */
+  function dragger(cls, label, { start, move, end, tap }) {
+    let at = null, moved = false;
+    const el = h('button', { type: 'button', class: cls, 'aria-label': label, title: label,
+      onpointerdown: (e) => { if (e.button) return; at = [e.clientX, e.clientY]; moved = false; el.setPointerCapture(e.pointerId); start(); },
+      onpointermove: (e) => { if (!at) return; const dx = e.clientX - at[0], dy = e.clientY - at[1]; if (!moved && Math.hypot(dx, dy) < 4) return; moved = true; move(dx, dy); },
+      onpointerup: () => { if (at && moved) end(); at = null; }, onpointercancel: () => { if (at && moved) end(); at = null; },
+      onclick: () => { if (moved) { moved = false; return; } tap(); },
+      onkeydown: (e) => { const k = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key]; if (!k) return; e.preventDefault(); start(); move(...k); end(); } });
+    return el;
+  }
+  function gallery(p, id, n, brief, redo) {
+    const pic = brief ? {} : n.pic || {}, count = n.photos.length;
+    const box = h('div', { class: `dy-pics n${Math.min(count, 4)}${pic.r ? ' sized' : ''}`, style: pic.r ? { '--ar': pic.r } : {} }, n.photos.map((u, i) => h('span', { class: 'dy-pic' }, iconBtn('trash', 'Xoá ảnh này', () => removeWithUndo(keyOf(p.y, p.m), () => edit(p, id, (x) => { x.photos = x.photos.filter((v) => v !== u); }), 'Đã xoá ảnh')), h('button', { type: 'button', 'aria-label': `Xem ảnh ${i + 1}`, onclick: (e) => { const im = e.currentTarget.firstChild; morph(im, () => photoView(u, p, id), () => document.querySelector('dialog .dy-big')); } }, pic.r ? Fit.cover(u) : h('img', { src: u, alt: '', loading: 'lazy' })))));
+    if (brief) return box;
+    const wrap = h('div', { class: 'dy-picbox', style: { width: pic.w ? `${pic.w}%` : '' } }, box);
+    let W, H, full, tw, th, rows, next;
+    wrap.append(dragger('dy-size', 'Kéo để đổi cỡ ảnh, bấm để chọn khổ', {
+      start: () => { const t = box.querySelector('.dy-pic:last-child').getBoundingClientRect(); W = wrap.offsetWidth; full = wrap.parentElement.clientWidth - parseFloat(getComputedStyle(wrap.parentElement).paddingLeft) * 2; tw = t.width; th = t.height; rows = Math.ceil(count / 2); next = null; },
+      move: (dx, dy) => { const w = clamp((W + dx) / full * 100, 25, 100), r = clamp(tw * (w * full / 100 / W) / Math.max(40, th + dy / rows), 0.4, 5); next = { w: Math.round(w), r: Math.round(r * 1000) / 1000 }; wrap.style.width = `${next.w}%`; box.classList.add('sized'); box.style.setProperty('--ar', next.r); },
+      end: () => { if (next) { setPic(p, id, next); redo(); document.querySelector(`[data-post="${id}"] .dy-size`)?.focus({ preventScroll: true }); } },
+      tap: () => frameDialog(p, id, n.photos[0]) }));
+    return wrap;
+  }
 
   function editPost(p, id) {
     const n = notesOf(entry(p.y, p.m, p.d)).find((x) => x.id === id), before = n.text || '';
@@ -194,7 +233,7 @@ const Diary = (() => {
         h('header', {}, avatar(), h('div', {}, h('b', {}, n.title?.trim() || peek('profile')?.name || 'Mình'), h('small', { class: 'muted' }, h('time', { class: 'num' }, timeOf(p, n) || 'Ghi từ trước'), n.tags?.map((t) => h('span', { class: 'dy-tag' }, t)))),
           h('span', { class: 'dy-acts' }, iconBtn('edit', 'Sửa bài', () => editPost(p, id)), iconBtn('trash', 'Xoá bài', () => removeWithUndo(keyOf(p.y, p.m), () => drop(p, id), 'Đã xoá bài')))),
         has(n.text) ? h('div', { class: 'dy-body' }, shown.map((s) => { if (!has(s)) return h('div', { class: 'dy-gap' }); const k = lineKey(s), t = react(k); return h('div', { class: 'dy-line', ondblclick: (e) => { getSelection().removeAllRanges(); burst(e.currentTarget, '❤️'); t('❤️'); } }, h('span', {}, s), chips(rx(k), t), smile(`dòng: ${cut(s, 40)}`, rx(k), t)); }), long ? btn('Xem thêm', () => { openAll = true; el.refresh(); }, { kind: 'small' }) : null) : null,
-        n.photos?.length ? h('div', { class: `dy-pics n${Math.min(n.photos.length, 4)}` }, n.photos.map((u, i) => h('span', { class: 'dy-pic' }, iconBtn('trash', 'Xoá ảnh này', () => removeWithUndo(keyOf(p.y, p.m), () => edit(p, id, (x) => { x.photos = x.photos.filter((v) => v !== u); }), 'Đã xoá ảnh')), h('button', { type: 'button', 'aria-label': `Xem ảnh ${i + 1}`, onclick: (e) => { const im = e.currentTarget.firstChild; morph(im, () => photoView(u, p, id), () => document.querySelector('dialog .dy-big')); } }, h('img', { src: u, alt: '', loading: 'lazy' }))))) : null,
+        n.photos?.length ? gallery(p, id, n, brief, () => el.refresh()) : null,
         h('div', { class: 'dy-foot' }, smile('bài này', rx('post'), react('post'), 'React'), chips(rx('post'), react('post')), h('button', { type: 'button', class: 'dy-cbtn', onclick: () => reply.focus() }, cms.length ? `${cms.length} bình luận` : 'Bình luận')),
         cms.length ? h('ul', { class: 'dy-cms' }, cms.map((c) => { const t = (r) => cmSet(c.id, (x) => { x.rx = flip(x.rx || [], r); if (!x.rx.length) delete x.rx; });
           return h('li', {}, avatar(), h('div', {}, h('div', { class: 'dy-bub', ondblclick: (e) => { getSelection().removeAllRanges(); burst(e.currentTarget, '❤️'); t('❤️'); } }, c.text), h('small', { class: 'muted' }, h('time', { class: 'num' }, timeOf(p, c)), smile('bình luận', c.rx || [], t), chips(c.rx || [], t),
@@ -207,7 +246,7 @@ const Diary = (() => {
   const drafts = {};
 
   function facts({ y, m, d }) {
-    const out = [], e = entry(y, m, d), todos = (e.todos || []).filter((t) => has(t.text)), done = todos.filter((t) => t.done), hb = peek(`habit/${y}`), ticks = (hb?.habits || []).filter((x) => hb.log?.[x.id]?.[`${m}-${d}`]), mins = studyMin(y, m, d);
+    const out = [], e = entry(y, m, d), todos = Todos.of(y, m, d).filter((t) => has(t.text)), done = todos.filter((t) => t.done), hb = peek(`habit/${y}`), ticks = (hb?.habits || []).filter((x) => hb.log?.[x.id]?.[`${m}-${d}`]), mins = studyMin(y, m, d);
     const spent = sum(Money.outs(y, m).filter((t) => t.d === d).map((t) => t.amt)), event = peek(`overview/${y}`)?.[`${m}-${d}`], card = TarotPage.drawnOn(y, m, d);
     if (has(event)) out.push(['📌', event, 'overview']);
     if (todos.length) out.push(['✅', `Xong ${done.length}/${todos.length} việc`, 'month']);
@@ -228,8 +267,16 @@ const Diary = (() => {
 
   function cover() {
     const u = peek('settings')?.diaryCover, f = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => { const v = await uploadImage(f.files[0], SHARP); if (v) { get('settings').diaryCover = v; save('settings'); render(); } } });
-    return h('div', { class: `dy-cover${u ? '' : ' plain'}`, }, u ? Fit.cover(u) : SECTION_ART.diary.map((n, i) => art(n, '', `left:${4 + i * 17}%;top:${i % 2 ? 38 : -8}%;width:${i % 2 ? 90 : 120}px;rotate:${i % 2 ? 12 : -10}deg`)),
+    const r = peek('settings')?.diaryCoverR; let high, now;
+    const box = h('div', { class: `dy-cover${u ? '' : ' plain'}${r ? ' sized' : ''}`, style: r ? { '--ar': r } : {} }, u ? Fit.cover(u) : SECTION_ART.diary.map((n, i) => art(n, '', `left:${4 + i * 17}%;top:${i % 2 ? 38 : -8}%;width:${i % 2 ? 90 : 120}px;rotate:${i % 2 ? 12 : -10}deg`)),
       h('span', { class: 'row' }, btn(u ? 'Đổi ảnh bìa' : 'Thêm ảnh bìa', () => f.click(), { ico: 'image', kind: 'small' }), u && btn('Chỉnh khung', () => { const b = document.querySelector('.dy-cover'); Fit.edit(u, b.clientWidth / b.clientHeight, { zoom: true }); }, { kind: 'small' }), u && btn('Bỏ', () => { delete get('settings').diaryCover; save('settings'); render(); }, { kind: 'small' })), f);
+    // Kéo mép dưới để đổi chiều cao, lưu theo tỉ lệ để máy nào cũng cân
+    box.append(dragger('dy-coversize', 'Kéo lên xuống để đổi chiều cao ảnh bìa, bấm để về cỡ gốc', {
+      start: () => { high = box.offsetHeight; now = null; },
+      move: (dx, dy) => { now = clamp(high + dy, 90, innerHeight * 0.75); box.classList.add('sized'); box.style.setProperty('--ar', box.offsetWidth / now); },
+      end: () => { if (now) { get('settings').diaryCoverR = Math.round(box.offsetWidth / now * 1000) / 1000; save('settings'); } },
+      tap: () => { if (peek('settings')?.diaryCoverR) { const old = peek('settings').diaryCoverR; delete get('settings').diaryCoverR; save('settings'); render(); toast('Ảnh bìa về cỡ gốc.', { label: 'Hoàn tác', run: () => { get('settings').diaryCoverR = old; save('settings'); render(); } }); } } }));
+    return box;
   }
   function miniCal(p) {
     const { y, m } = ui;

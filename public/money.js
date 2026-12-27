@@ -118,7 +118,8 @@ const Money = (() => {
       return { ...b, day, paid, gap }; }).sort((a, b) => !!a.paid - !!b.paid || a.day - b.day);
   }
 
-  /* Còn tiêu được bao nhiêu mỗi ngày: hạn mức trừ đã chi, trừ hoá đơn chưa trả, chia cho số ngày còn lại */
+  /* Mỗi ngày được tiêu bao nhiêu. Mặc định chia đều cả tháng: (hạn mức - khoản cố định) / số ngày của tháng; chi nhanh quá thì giảm theo phần còn lại.
+     settings.dayMode = 'rest' thì dồn hết phần còn lại vào các ngày sau (cuối tháng số sẽ rất to) */
   function pace(y, m) {
     const t = today(), n = daysIn(y, m), now = t.y === y && t.m === m, past = y * 12 + m < t.y * 12 + t.m;
     const day = now ? t.d : past ? n : 0, limit = expenseLimit(y, m), spent = spentOf(y, m);
@@ -128,7 +129,11 @@ const Money = (() => {
     const fixed = sum(txs(y, m).filter((x) => x.t === 'out' && (x.bill || x.cat === 'nha')).map((x) => x.amt)) + sum(Object.values(peek(monthKey(y, m))?.days || {}).map((r) => r.rental));
     // Dự báo: khoản cố định giữ nguyên, phần còn lại chạy theo nhịp tới nay
     const forecast = now && day >= 5 ? fixed + due + ((spent - fixed) / day) * n : null;
-    return { now, past, day, n, limit, spent, due, left, days, perDay: now && left != null ? Math.max(0, Math.floor((left + todaySpent) / days / 1000) * 1000) : null, todaySpent, forecast };
+    const mode = peek('settings')?.dayMode || 'even', restOf = (v) => (v - spent - due + todaySpent) / days, evenOf = (v) => (v - fixed - due) / n;
+    const daily = (v, k = mode) => Math.max(0, Math.floor((k === 'rest' ? restOf(v) : Math.min(restOf(v), evenOf(v))) / 1000) * 1000);
+    const monthly = (v, k = mode) => Math.ceil(k === 'rest' ? v * days - todaySpent + spent + due : Math.max(v * days - todaySpent + spent + due, v * n + fixed + due));
+    const perDay = now && left != null ? daily(limit) : null, spare = perDay == null ? 0 : Math.max(0, left + todaySpent - perDay * days);
+    return { now, past, day, n, limit, spent, due, fixed, left, days, perDay, spare, mode, daily, monthly, todaySpent, forecast };
   }
 
   /* ---------- Đọc câu gõ nhanh: "cà phê 45k momo hôm qua" ---------- */

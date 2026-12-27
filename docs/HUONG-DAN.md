@@ -24,6 +24,10 @@
 
 - **Tổng quan** gom việc cần làm, thói quen, giờ học, nhật ký, vận hạn và lá tarot của ngày.
 - **Tháng** là lịch có to-do và nhật ký trong từng ô. Bấm một ngày để mở rộng.
+  - **Dời việc:** kéo dấu ⠿ trước việc sang ngày khác, hoặc lên xuống để đổi thứ tự. Dời xa hơn thì bấm ⠿ rồi chọn ngày.
+  - **Lặp lại:** bấm ⠿, chọn mỗi ngày, cách ngày, thứ 2 tới thứ 6, các thứ trong tuần, hằng tháng, hằng năm hoặc **Tuỳ chỉnh** (mỗi N ngày, tuần, tháng, năm). Đặt được ngày kết thúc hoặc số lần.
+  - Việc lặp có dấu ↻. Đánh dấu xong, dời hay gõ sửa chỉ áp dụng cho ngày đó. Đổi tên hoặc cách lặp trong hộp thì áp dụng từ ngày đó về sau. Khi xoá, chọn chỉ ngày này, từ ngày này về sau, hoặc cả chuỗi.
+  - Nút **↻ Lặp lại** ở đầu trang liệt kê mọi việc đang lặp.
 - **Năm** hiện cả 12 tháng, dùng để đánh dấu ngày đáng nhớ.
 
 ## Nhật ký
@@ -35,6 +39,8 @@
 3. Viết bài, thêm **Ảnh** hoặc **Nhãn** nếu muốn, rồi bấm **Đăng**. Mỗi ngày đăng được nhiều bài. Bí ý thì bấm **Gợi ý**.
 
 Mỗi bài có thể bình luận và thả cảm xúc. Nút hình thùng rác trên bài hoặc trên ảnh dùng để xoá. **Tất cả bài** liệt kê bài cũ, **Lịch** xem theo tháng.
+
+**Cỡ ảnh.** Kéo góc dưới bên phải của ảnh trong bài để đổi cỡ, hoặc bấm vào góc đó để chọn khổ vuông, 4:3, 16:9, dọc. Ảnh bìa thì kéo vạch ở mép dưới để đổi chiều cao, bấm vạch để về cỡ gốc.
 
 ## Mục tiêu và Review
 
@@ -88,7 +94,9 @@ Khi chưa đặt hạn mức, planner chỉ hiện số đã chi, không tự đ
 3. Hoặc tự gõ. Gõ mức cả tháng thì ra mức mỗi ngày, gõ mức mỗi ngày thì ra mức cả tháng.
 4. Chọn áp dụng cho mọi tháng, chỉ tháng này, hay 3, 6, 12 tháng.
 
-Mức mỗi ngày = (hạn mức − đã chi − hoá đơn chưa trả) ÷ số ngày còn lại. Muốn bỏ thì bấm **Xoá hạn mức**.
+Mức mỗi ngày mặc định là **chia đều cả tháng**: (hạn mức − khoản cố định) ÷ số ngày của tháng. Chi nhanh hơn nhịp thì mức các ngày sau giảm xuống, chi ít hơn thì phần dư được báo riêng để bạn để dành. Muốn dùng hết phần còn lại trước cuối tháng thì chọn **Dồn phần còn lại**.
+
+Muốn bỏ thì bấm **Xoá hạn mức**.
 
 ### Các trang còn lại
 

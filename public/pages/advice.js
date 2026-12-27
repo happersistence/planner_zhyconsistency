@@ -61,7 +61,7 @@ const Advice = (() => {
     if (f.inc == null) push('', 'Ghi thu nhập', 'Chưa có thu nhập nên chưa chia tiền theo tỷ lệ được. Gõ "lương 15tr ck" ở Sổ thu chi.', link('expense', 'Ghi thu nhập'));
     if (f.inc && f.spend > f.inc) push('bad', `Mỗi tháng đang hụt ${money(nice(f.spend - f.inc))}`, 'Chi nhiều hơn thu. Bớt khoản linh hoạt trước: ăn ngoài, mua sắm, đặt đồ ăn. Đừng bù bằng thẻ tín dụng.');
     if (p.now && p.limit == null) push('', 'Đặt hạn mức cho tháng', 'Chọn một mức theo nhu cầu, planner chia ra mỗi ngày còn tiêu được bao nhiêu.', btn('Chọn mức', () => MoneyPages.limitDialog(y, m), { kind: 'small' }));
-    if (p.now && p.left > 0 && p.days > 1) push('good', `Từ giờ tới cuối tháng: ${money(nice(p.left / p.days))} mỗi ngày`, `Còn ${money(p.left)} cho ${p.days} ngày, đã trừ hoá đơn chưa trả.`);
+    if (p.now && p.left > 0 && p.days > 1) push('good', `Từ giờ tới cuối tháng: ${money(p.perDay)} mỗi ngày`, `Còn ${money(p.left)} cho ${p.days} ngày, đã trừ hoá đơn chưa trả.${p.mode === 'even' && p.spare > p.perDay ? ` Giữ mức này thì dư ${money(nice(p.spare))} để dành.` : ''}`);
     const late = f.bills.filter((b) => !b.paid && b.gap <= Custom.num('billDays')); if (late.length) push('bad', `Giữ riêng ${money(sum(late.map((b) => b.amt)))} cho hoá đơn`, `${late.map((b) => b.name).join(', ')} tới hạn trong ${Custom.num('billDays')} ngày hoặc đã quá hạn.`, link('budget', 'Xem hoá đơn'));
     const flex = Money.txs(y, m).concat(...back(y, m, 2).map(([a, b]) => Money.txs(a, b))).filter((t) => t.t === 'out'), by = {}; flex.forEach((t) => { (by[t.cat] ??= []).push(t.amt); });
     const n = Math.max(1, new Set([[y, m], ...back(y, m, 2)].filter(([a, b]) => Money.txs(a, b).length).map(String)).size);

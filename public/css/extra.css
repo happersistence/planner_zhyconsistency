@@ -75,3 +75,21 @@ body[data-motion=on] .tilt { transition: transform .18s ease-out, box-shadow .3s
 .m-tapnum { display: inline-flex; align-items: center; gap: 8px; justify-self: start; border: 0; padding: 0; background: none; color: inherit; text-align: left; } .m-tapnum .ico { width: 18px; height: 18px; color: var(--ink2); }
 .lm-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 8px; } .lm-opts .m-plan[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); } .lm-opts .num { font-weight: 700; font-size: 17px; } .lm-opts .muted { font-size: 13px; }
 @media (max-width: 760px) { .cz-foot { bottom: calc(-22px - env(safe-area-inset-bottom)); margin: 0 -18px calc(-22px - env(safe-area-inset-bottom)); padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); } }
+
+/* ---------- Dời việc, lặp lại ---------- */
+.td-grip { flex: none; width: 15px; min-height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink2); font-size: 13px; line-height: 24px; text-align: center; opacity: .5; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; } .td-grip:is(:hover, :focus-visible), li:hover > .td-grip { opacity: 1; } .td-grip.rep { color: var(--deep); opacity: 1; font-weight: 700; }
+.month-todos .td-grip + input[type=checkbox] { margin-left: 0; } .home-list li { display: flex; align-items: flex-start; gap: 6px; } .home-list li > label { flex: 1; min-width: 0; }
+.mini-panel .td-grip, .month-dialog .td-grip { width: 28px; min-height: 34px; line-height: 34px; font-size: 18px; } .td-dragging, .td-dragging * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.td-ghost { position: fixed; left: 0; top: 0; z-index: 99; max-width: 220px; padding: 7px 12px; border-radius: 12px; background: var(--accent); color: #fff; font-size: 13.5px; font-weight: 600; pointer-events: none; box-shadow: 0 10px 26px -8px oklch(0.2 0.02 300 / .5); }
+.td-drop { outline: 2.5px solid var(--accent); outline-offset: 1px; } .td-before { box-shadow: 0 -2px 0 var(--accent); }
+.td-days { display: flex; gap: 6px; flex-wrap: wrap; } .td-days button { width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--field); font-size: 14px; font-weight: 600; } .td-days button[aria-pressed=true] { background: var(--accent); color: #fff; }
+.td-every { display: flex; align-items: center; gap: 8px; } .td-every input { width: 74px; } .month-tip { font-size: 13px; }
+/* ---------- Đổi cỡ ảnh nhật ký ---------- */
+.dy-picbox { position: relative; max-width: 100%; min-width: min(100%, 130px); } .dy-pics.sized button:not(.ibtn), .dy-pics.sized.n1 button:not(.ibtn) { position: relative; height: auto; width: 100%; aspect-ratio: var(--ar); } .dy-pics.sized button > .fit-box { position: absolute; inset: 0; } .dy-pics.sized button > img { position: absolute; inset: 0; height: 100%; max-height: none; } .dy-pics.sized .fit-box img { max-height: none; }
+.dy-pics.sized.n3 .dy-pic:first-child button:not(.ibtn) { aspect-ratio: calc(var(--ar) * 2); }
+.dy-size { position: absolute; z-index: 2; right: 0; bottom: 0; width: 38px; height: 38px; padding: 0; border: 0; background: none; cursor: nwse-resize; touch-action: none; } .dy-size::after { content: ''; position: absolute; right: 9px; bottom: 9px; width: 15px; height: 15px; border: solid #fff; border-width: 0 4px 4px 0; border-radius: 0 0 6px 0; filter: drop-shadow(0 0 2px oklch(0 0 0 / .8)); }
+.dy-cover.sized, .dy-cover.sized:not(.plain) { width: 100%; height: auto; aspect-ratio: var(--ar); min-height: 90px; max-height: 75vh; }
+.dy-coversize { position: absolute; z-index: 2; left: 50%; bottom: 0; translate: -50% 0; width: 90px; height: 24px; padding: 0; border: 0; background: none; cursor: ns-resize; touch-action: none; } .dy-coversize::after { content: ''; position: absolute; left: 22px; right: 22px; bottom: 7px; height: 5px; border-radius: 9px; background: #fff; box-shadow: 0 0 4px oklch(0 0 0 / .6); }
+.dy-framebox { display: grid; justify-items: center; } .dy-frame { position: relative; max-height: 42dvh; border-radius: 14px; overflow: hidden; } .dy-frame > .fit-box { position: absolute; inset: 0; }
+@media (max-width: 1000px) { .month-tip { display: none; } }
+.lm-opts > p { grid-column: 1 / -1; } @media (max-width: 560px) { .dy-cover .row { top: 10px; bottom: auto; } }

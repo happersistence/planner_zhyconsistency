@@ -40,6 +40,7 @@ start-planner.bat      khởi động trên Windows
 public/
 ├── index.html         danh sách file CSS và JS, nạp theo thứ tự
 ├── core.js            hàm tạo giao diện, dữ liệu, điều hướng, hộp thoại
+├── todos.js           việc theo ngày: dời, lặp lại. Đọc việc bằng `Todos.of(y, m, d)`
 ├── custom.js          tuỳ biến: danh sách sửa được, mốc số, menu
 ├── look.js            hộp Giao diện, dọn file
 ├── fit.js             tự canh ảnh vào khung, hộp Chỉnh khung
@@ -67,7 +68,8 @@ Các file trong `public` dùng chung phạm vi toàn cục, nên thứ tự tron
 |---|---|
 | `settings` | Giao diện chung (`look`), giao diện từng trang (`looks`), màu, sticker, ảnh, font, cảm xúc tự tạo (`moods`), danh sách đã sửa (`custom`), mốc số (`nums`), gợi ý đã ẩn (`hidden`), hạn mức chung (`expenseLimit`) và riêng từng tháng (`limits`) |
 | `profile` | Tên, ngày giờ sinh, nơi sinh, giới tính |
-| `month/Y-M` | To-do, tâm trạng và bài nhật ký theo ngày |
+| `month/Y-M` | To-do, tâm trạng và bài nhật ký theo ngày. `skip` là các chuỗi lặp đã bỏ ở ngày đó |
+| `repeat` | Quy tắc lặp của to-do. Lần lặp được tính khi xem, chỉ ghi vào `month` khi bạn tick, sửa hoặc dời |
 | `overview/Y` | Ghi chú trên lịch năm |
 | `habit/Y`, `study/Y` | Thói quen, giờ học |
 | `goals/Y`, `vision/Y`, `quest/Y` | Mục tiêu, Vision Board, Side Quest |

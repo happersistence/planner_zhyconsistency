@@ -80,7 +80,7 @@ const MoneyPages = (() => {
       h('section', { class: 'card m-hero' }, art('wallet', 'wm'),
         p.now && none ? [h('span', { class: 'muted' }, 'Hôm nay đã chi'), h('strong', { class: 'm-big num' }, money(p.todaySpent)), h('p', { class: 'muted' }, 'Chưa đặt hạn mức. Chọn mức cho cả tháng, planner tự chia ra mỗi ngày.')]
           : p.now ? [h('span', { class: 'muted' }, 'Hôm nay còn tiêu được'), tap(Math.max(0, p.perDay - p.todaySpent), p.perDay - p.todaySpent < 0),
-          h('p', { class: 'muted' }, p.left < 0 ? 'Hạn mức tháng này đã hết.' : p.todaySpent > p.perDay ? `Hôm nay đã chi ${money(p.todaySpent)}, quá mức ${money(p.perDay)} một ngày.` : `Đã chi ${money(p.todaySpent)} hôm nay. Mức đều là ${money(p.perDay)} mỗi ngày.`)]
+          h('p', { class: 'muted' }, p.left < 0 ? 'Hạn mức tháng này đã hết.' : p.todaySpent > p.perDay ? `Hôm nay đã chi ${money(p.todaySpent)}, quá mức ${money(p.perDay)} một ngày.` : `Đã chi ${money(p.todaySpent)} hôm nay. Mức đều là ${money(p.perDay)} mỗi ngày.`), p.mode === 'even' && p.spare > Math.max(1e5, p.perDay) ? h('p', { class: 'muted' }, `Đang dư ${money(nice(p.spare))} so với nhịp đều, để dành được.`) : null]
           : [h('span', { class: 'muted' }, `Đã chi trong tháng ${m}`), h('strong', { class: 'm-big num' }, money(p.spent))],
         none ? h('div', { class: 'row' }, btn('Đặt hạn mức', () => limitDialog(y, m), { kind: 'primary' })) : progress(p.spent, p.limit, { label: 'Đã dùng so với hạn mức', over }),
         h('p', { class: over ? 'm-bad' : 'muted' }, none ? `Tháng ${m} đã chi ${money(p.spent)}` : `${money(p.spent)} / ${money(p.limit)}`, p.due ? `, còn ${money(p.due)} hoá đơn chưa trả` : '')),
@@ -146,35 +146,38 @@ const MoneyPages = (() => {
   /* Đặt hạn mức: gõ mức tháng thì ra mức mỗi ngày, gõ mức mỗi ngày thì ra mức tháng */
   function limitDialog(y, m) {
     const p = Money.pace(y, m), f = Advice.facts(y, m), t = today(), start = (y * 12 + m) - (t.y * 12 + t.m), round = (n) => Math.round(n / 5e4) * 5e4;
-    const days = p.now ? p.days : start > 0 ? p.n : 0, usedToday = p.now ? p.todaySpent : 0, bills = sum(Money.billsOf(y, m).map((b) => b.amt));
-    const toDay = (n) => Math.max(0, (n - p.spent - p.due + usedToday) / days), toMonth = (n) => n * days - usedToday + p.spent + p.due, full = [1, 2, 3].map((i) => { const k = y * 12 + m - 1 - i, a = Math.floor(k / 12), b = (k % 12) + 1; return a * 12 + b < t.y * 12 + t.m ? spentOf(a, b) : 0; }).filter((v) => v > 0), avg = full.length ? sum(full) / full.length : 0;   // chỉ lấy tháng đã trọn
+    const days = p.now ? p.days : start > 0 ? p.n : 0, bills = sum(Money.billsOf(y, m).map((b) => b.amt));
+    let mode = p.mode;
+    const toDay = (n) => p.daily(n, mode), toMonth = (n) => p.monthly(n, mode), full = [1, 2, 3].map((i) => { const k = y * 12 + m - 1 - i, a = Math.floor(k / 12), b = (k % 12) + 1; return a * 12 + b < t.y * 12 + t.m ? spentOf(a, b) : 0; }).filter((v) => v > 0), avg = full.length ? sum(full) / full.length : 0;   // chỉ lấy tháng đã trọn
     const potNeed = sum(f.pots.filter((x) => x.due && x.target > x.have).map((x) => { const [a, b] = x.due.split('-').map(Number); return (x.target - x.have) / Math.max(1, (a - y) * 12 + b - m); }));
     const show = (el, n) => { el.value = n == null ? '' : Math.round(n).toLocaleString('vi-VN'); };
-    const inc = amountInput(incomeOf(y, m) ?? f.inc), month = amountInput(p.limit), day = amountInput(p.limit && days ? nice(toDay(p.limit)) : null);
+    const inc = amountInput(incomeOf(y, m) ?? f.inc), month = amountInput(p.limit), day = amountInput(p.limit && days ? toDay(p.limit) : null);
     let scope = peek('settings')?.limits?.[`${y}-${m}`] != null ? 1 : 0;
     const read = () => amountOf(month);
     inc.addEventListener('input', () => opts.refresh());
-    month.addEventListener('input', () => { const n = read(); if (days) show(day, n ? nice(toDay(n)) : null); sync(); });
+    month.addEventListener('input', () => { const n = read(); if (days) show(day, n ? toDay(n) : null); sync(); });
     day.addEventListener('input', () => { const n = amountOf(day); show(month, n ? toMonth(n) : null); sync(); });
     const list = () => { const i = amountOf(inc), base = i || (avg ? avg / 0.8 : 0), xs = base ? Custom.list('needs').map((x) => [x.icon, x.name, x.about, round(base * x.p / 100)]) : [];
       if (i && potNeed) xs.push(['🏺', 'Đủ tiền bỏ hũ', `Chừa ${money(nice(potNeed))} cho các hũ có hạn`, round(i - potNeed)]);
       if (avg) xs.push(['📒', 'Theo thói quen', `Bớt 5% so với mức chi thường ngày của bạn`, round(avg * 0.95)]);
       return xs.filter((x) => x[3] > 0); };
-    const opts = live(() => { const xs = list(), now = read(); return xs.length ? xs.map(([ico, name, about, n]) => h('button', { type: 'button', class: 'm-plan', 'aria-pressed': String(now === n), onclick: () => { show(month, n); if (days) show(day, nice(toDay(n))); sync(); } }, h('b', {}, `${ico || ''} ${name}`), h('span', { class: 'num' }, money(n)), h('span', { class: 'muted' }, [days ? `Còn khoảng ${money(nice(toDay(n)))} mỗi ngày` : '', about].filter(Boolean).join('. '))))
+    const opts = live(() => { const xs = list(), now = read(); return xs.length ? xs.map(([ico, name, about, n]) => h('button', { type: 'button', class: 'm-plan', 'aria-pressed': String(now === n), onclick: () => { show(month, n); if (days) show(day, toDay(n)); sync(); } }, h('b', {}, `${ico || ''} ${name}`), h('span', { class: 'num' }, money(n)), h('span', { class: 'muted' }, [days ? `Khoảng ${money(nice(toDay(n)))} mỗi ngày` : '', about].filter(Boolean).join('. '))))
       : h('p', { class: 'muted' }, 'Nhập thu nhập mỗi tháng ở trên để xem các mức gợi ý, hoặc tự gõ mức của bạn ở dưới.'); }, 'lm-opts');
     const note = live(() => { const n = read(); if (!n) return h('p', { class: 'muted' }, 'Để trống là không đặt hạn mức.');
       if (n < bills) return h('p', { class: 'm-bad' }, `Mức này thấp hơn hoá đơn định kỳ của tháng (${money(bills)}).`);
       if (n < p.spent + p.due) return h('p', { class: 'm-bad' }, `Tháng này đã chi ${money(p.spent)}${p.due ? ` và còn ${money(p.due)} hoá đơn` : ''}, nên mức này đã hết.`);
-      return h('p', { class: 'muted' }, days ? `${money(n)} trừ ${money(p.spent)} đã chi${p.due ? `, trừ ${money(p.due)} hoá đơn` : ''}, chia cho ${days} ngày.` : `Tháng này đã chi ${money(p.spent)}.`); });
+      return h('p', { class: 'muted' }, days ? mode === 'rest' ? `${money(n)} trừ ${money(p.spent)} đã chi${p.due ? `, trừ ${money(p.due)} hoá đơn` : ''}, chia cho ${days} ngày còn lại.` : `${money(n)}${p.fixed + p.due ? ` trừ ${money(p.fixed + p.due)} khoản cố định` : ''}, chia đều ${p.n} ngày của tháng.${toDay(n) < Math.floor((n - p.fixed - p.due) / p.n / 1000) * 1000 ? ' Bạn đã chi nhanh hơn nhịp nên mức các ngày còn lại giảm xuống.' : ''}` : `Tháng này đã chi ${money(p.spent)}.`); });
     const sync = () => { note.refresh(); opts.querySelectorAll('.m-plan').forEach((b, i) => b.setAttribute('aria-pressed', String(list()[i]?.[3] === read()))); };
     const SCOPES = [[0, 'Mọi tháng'], [1, `Chỉ tháng ${m}`], [3, '3 tháng'], [6, '6 tháng'], [12, '12 tháng']];
     const pick = live(() => h('div', { class: 'pick wrap', role: 'group', 'aria-label': 'Áp dụng cho' }, SCOPES.map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(scope === v), onclick: () => { scope = v; pick.refresh(); } }, l))));
+    const modes = live(() => h('div', { class: 'pick wrap', role: 'group', 'aria-label': 'Cách tính mỗi ngày' }, [['even', 'Chia đều cả tháng'], ['rest', 'Dồn phần còn lại']].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(mode === v), onclick: () => { mode = v; const n = read(); show(day, n ? toDay(n) : null); modes.refresh(); opts.refresh(); note.refresh(); } }, l))));
     const put = (n, msg) => { const before = structuredClone(peek('settings')), s = get('settings');
+      if (mode === 'rest') s.dayMode = mode; else delete s.dayMode;
       if (!scope) { if (n) s.expenseLimit = n; else delete s.expenseLimit; delete s.limits; }
       else for (let i = 0; i < scope; i++) { const k = y * 12 + m - 1 + i; (s.limits ??= {})[`${Math.floor(k / 12)}-${(k % 12) + 1}`] = n || 0; }
       save('settings'); d.close(); render(); toast(msg, { label: 'Hoàn tác', run: () => { if (before) db.settings = before; else db.settings = {}; save('settings'); render(); } }); };
     const d = dialog('Hạn mức chi', field('Thu nhập mỗi tháng', inc, 'Chỉ dùng để tính gợi ý, không ghi vào sổ.'), h('div', { class: 'm-head' }, h('b', {}, 'Chọn theo nhu cầu'), Custom.link('needs', 'Sửa các mức', () => opts.refresh())), opts,
-      h('div', { class: days ? 'm-two' : 'stack' }, field('Cả tháng', month), days ? field('Mỗi ngày còn lại', day) : null), note, h('div', { class: 'm-field' }, h('span', {}, 'Áp dụng cho'), pick),
+      h('div', { class: days ? 'm-two' : 'stack' }, field('Cả tháng', month), days ? field('Mỗi ngày', day) : null), days ? modes : null, note, h('div', { class: 'm-field' }, h('span', {}, 'Áp dụng cho'), pick),
       h('footer', {}, p.limit != null && btn('Xoá hạn mức', () => put(null, 'Đã xoá hạn mức.'), { kind: 'm-del' }), btn('Huỷ', () => d.close()), btn('Lưu', () => { if (month.value.trim() && read() == null) { toast('Chưa hiểu số tiền này. Thử gõ như 8tr hoặc 8.000.000.'); month.focus(); return; } const n = read(); put(n || null, n ? `Đã đặt ${money(n)} mỗi tháng.` : 'Đã bỏ hạn mức.'); }, { kind: 'primary' })));
     d.classList.add('cz-dialog');
   }
