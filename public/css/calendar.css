@@ -4,7 +4,7 @@
 .overview-table { table-layout: fixed; width: 100%; min-width: 1540px; }
 .overview-table th { padding: 0; text-align: center; }
 .overview-table thead th { position: sticky; top: 0; z-index: 2; height: 36px; }
-.overview-table tbody th { position: sticky; left: 0; z-index: 1; font-variant-numeric: tabular-nums; }
+.overview-table tbody th { position: sticky; left: 0; z-index: 1; font-variant-numeric: lining-nums tabular-nums; }
 .overview-table thead .overview-corner { left: 0; z-index: 3; width: 48px; font-size: 12px; }
 .overview-table thead button { width: 100%; height: 36px; border: 0; background: none; font: 700 14px var(--display); color: var(--deep); }
 .overview-table thead button:hover { background: var(--mid); }
@@ -31,7 +31,7 @@ textarea.overview-text:focus { background: var(--solid); }
 .month-day { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 190px; padding: 8px; background: var(--fill); border: 1px solid var(--rim); border-radius: calc(var(--r) * .8); scroll-margin-top: 72px; }
 .month-day.today { border-color: var(--accent); }
 .month-day > header { display: flex; align-items: center; gap: 8px; }
-.month-num { min-width: 28px; height: 28px; padding: 0 5px; display: grid; place-items: center; border-radius: 99px; font: 700 16px var(--display); font-variant-numeric: tabular-nums; }
+.month-num { min-width: 28px; height: 28px; padding: 0 5px; display: grid; place-items: center; border-radius: 99px; font: 700 16px var(--display); font-variant-numeric: lining-nums tabular-nums; }
 .weekend .month-num { color: var(--deep); }
 .today .month-num { background: var(--accent); color: #fff; }
 .month-wd { display: none; font-weight: 600; color: var(--ink2); }
@@ -52,7 +52,7 @@ textarea.month-text { flex: 1; width: 0; min-height: 24px; padding: 1px 4px; bor
 .month-add { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; margin: 2px 0 6px; padding: 2px 7px 2px 3px; border: 0; border-radius: 6px; background: none; color: var(--ink2); font-size: 12.5px; }
 .month-add:hover { background: var(--soft); color: var(--ink); }
 .month-add .ico { width: 14px; height: 14px; }
-textarea.month-diary { flex: 1 0 auto; min-height: 52px; padding: 6px 8px; border: 0; border-radius: 10px; background: var(--tint); font: 500 13px/1.55 var(--hand); overflow-wrap: anywhere; }
+textarea.month-diary { flex: 1 0 auto; min-height: 40px; padding: 6px 8px; border: 0; border-radius: 10px; background: var(--tint); font: 500 13px/1.55 var(--hand); overflow-wrap: anywhere; }
 
 /* Mở rộng một ngày */
 .month-dialog { width: min(700px, calc(100vw - 24px)); }
@@ -62,7 +62,7 @@ textarea.month-diary { flex: 1 0 auto; min-height: 52px; padding: 6px 8px; borde
 .month-dialog .month-del { display: inline-grid; margin-top: 2px; }
 .month-dialog .month-add { margin: 4px 0 14px; padding: 5px 10px 5px 4px; font-size: 14px; }
 .month-dialog .month-add .ico { width: 18px; height: 18px; }
-.month-dialog textarea.month-diary { min-height: 180px; padding: 12px 14px; font-size: 16px; line-height: 1.7; }
+.month-dialog textarea.month-diary { min-height: 90px; padding: 12px 14px; font-size: 16px; line-height: 1.7; }
 .month-undo { display: flex; align-items: center; gap: 10px; color: var(--ink2); }
 .month-undo:empty { display: none; }
 
@@ -71,7 +71,7 @@ textarea.month-diary { flex: 1 0 auto; min-height: 52px; padding: 6px 8px; borde
 .mini-month { padding: 14px 10px 12px; }
 .mini-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .mini-day { display: grid; justify-items: center; align-content: start; gap: 1px; min-height: 56px; padding: 3px 0; border: 0; border-radius: 14px; background: none; }
-.mini-day b { display: grid; place-items: center; min-width: 30px; height: 30px; border-radius: 99px; font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.mini-day b { display: grid; place-items: center; min-width: 30px; height: 30px; border-radius: 99px; font-size: 17px; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; }
 .mini-day small { font-size: 11px; line-height: 13px; color: var(--ink2); }
 .mini-day.weekend b { color: var(--deep); }
 .mini-day.today b { color: var(--accent); font-weight: 700; }
@@ -89,5 +89,5 @@ textarea.month-diary { flex: 1 0 auto; min-height: 52px; padding: 6px 8px; borde
 .mini-panel textarea.month-text { min-height: 34px; padding: 5px 7px; font-size: 16px; line-height: 24px; }
 .mini-panel .month-del { display: inline-grid; }
 .mini-panel .month-add { min-height: 44px; margin: 0 0 6px; padding: 0 12px 0 4px; font-size: 16px; color: var(--deep); } .mini-panel .month-add .ico { width: 18px; height: 18px; }
-.mini-panel textarea.month-diary { min-height: 110px; padding: 10px 12px; font-size: 16px; }
+.mini-panel textarea.month-diary { min-height: 64px; padding: 10px 12px; font-size: 16px; }
 @media (min-width: 700px) { .mini-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

@@ -69,7 +69,7 @@ const TarotPage = (() => {
     const top = Object.entries(seen).sort((a, b) => b[1] - a[1])[0];
     return [h('div', { class: 'pick wrap', role: 'group', 'aria-label': 'Bộ bài' }, SUITS.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(suit === k), onclick: () => { suit = k; render(); } }, t))),
       top && top[1] > 1 ? h('p', { class: 'muted' }, `Năm ${y}, lá theo bạn nhiều nhất là ${Tarot.card(Number(top[0])).en} (${top[1]} lần).`) : null,
-      h('div', { class: 'tarot-past' }, ids.map((i) => h('button', { type: 'button', onclick: () => openCard(i) }, face(i, false, true), h('small', {}, Tarot.card(i).en), seen[i] ? h('small', { class: 'muted' }, `gặp ${seen[i]} lần`) : null)))];
+      h('div', { class: 'tarot-past' }, ids.map((i) => h('button', { type: 'button', onclick: (e) => { const im = e.currentTarget.firstChild; morph(im, () => openCard(i), () => document.querySelector('dialog .tarot-card')); } }, face(i, false, true), h('small', {}, Tarot.card(i).en), seen[i] ? h('small', { class: 'muted' }, `gặp ${seen[i]} lần`) : null)))];
   }
   PAGES.tarot = () => h('div', { class: 'stack' }, h('div', { class: 'pick m-view', role: 'group', 'aria-label': 'Cách xem' }, [['day', 'Mỗi ngày'], ['spread', 'Trải bài'], ['lib', '78 lá']].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(view === v), onclick: () => { view = v; render(); } }, l))),
     ...(view === 'day' ? dayView(ui.y, ui.m) : view === 'spread' ? spreadView(ui.y, ui.m) : libraryView(ui.y)));

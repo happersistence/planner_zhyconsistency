@@ -24,7 +24,7 @@ const MAX_IMAGE = 20 * 1024 * 1024;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gif': 'image/gif', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gif': 'image/gif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.webmanifest': 'application/manifest+json',
 };
 
 const url = `http://localhost:${PORT}`;
@@ -92,6 +92,11 @@ function imageExt(b) {
   if (b.toString('latin1', 0, 4) === 'GIF8') return '.gif';
   if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return '.webp';
   return null;
+}
+/* Font người dùng tự thêm */
+function fontExt(b) {
+  if (b.length < 1000) return null;
+  return { wOF2: '.woff2', wOFF: '.woff', OTTO: '.otf', '\0\x01\0\0': '.ttf', true: '.ttf' }[b.toString('latin1', 0, 4)] || null;
 }
 
 function json(res, status, body) {
@@ -219,8 +224,8 @@ async function handle(req, res, remote) {
 
     if (req.method === 'POST' && p === '/api/upload') {
       const buf = await readBody(req, MAX_IMAGE);
-      const ext = imageExt(buf);
-      if (!ext) return json(res, 415, { error: 'Chỉ nhận ảnh PNG, JPG, WEBP hoặc GIF' });
+      const ext = imageExt(buf) || fontExt(buf);
+      if (!ext) return json(res, 415, { error: 'Chỉ nhận ảnh PNG, JPG, WEBP, GIF hoặc font TTF, OTF, WOFF' });
       const name = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 20) + ext;
       fs.writeFileSync(path.join(UPLOADS, name), buf);
       return json(res, 200, { url: `/uploads/${name}` });

@@ -7,7 +7,7 @@ function h(tag, props, ...kids) {
   for (const [k, v] of Object.entries(props || {})) {
     if (v == null || v === false) continue;
     if (k === 'class') el.className = v;
-    else if (k === 'style') typeof v === 'string' ? (el.style.cssText = v) : Object.entries(v).forEach(([a, b]) => el.style.setProperty(a, b));
+    else if (k === 'style') typeof v === 'string' ? (el.style.cssText = v) : Object.entries(v).forEach(([a, b]) => { if (a.startsWith('--')) el.style.setProperty(a, b); else el.style[a] = b; });
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (k === 'value' || k === 'checked' || k === 'disabled') el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
@@ -217,14 +217,16 @@ const HUES = { 'Hồng': 355, 'San hô': 25, 'Cam': 52, 'Vàng': 85, 'Chanh': 11
 /* id: [tên, hue mặc định, chọn thời gian: null|'year'|'month'] */
 const SECTIONS = {
   home: ['Home', 355, null], month: ['New Month Things', 355, 'month'], overview: ['Yearly Overview', 355, 'year'],
+  diary: ['Nhật ký', 75, 'month'],
   goals: ['Yearly Goals', 40, 'year'], vision: ['Vision Board', 40, 'year'], quest: ['Side Quest of the Year', 40, 'year'], review: ['Year in Review', 40, 'year'],
   habit: ['Habit Tracker', 230, 'month'], study: ['Study Time Tracker', 230, 'month'], syllabus: ['Syllabus Adjustment', 230, null], content: ['Content', 230, null],
   expense: ['Sổ thu chi', 155, 'month'], budget: ['Ngân sách và hoá đơn', 155, 'month'], wallet: ['Ví và vay nợ', 155, null], finance: ['Financial Goals', 155, 'year'],
   almanac: ['Lịch Hoàng Đạo', 300, 'month'], tuvi: ['Lá số Tử Vi', 300, null], tutru: ['Tứ Trụ Bát Tự', 300, null], tarot: ['Tarot', 300, 'month'],
 };
-/* 5 nhóm trên thanh tab: tên, icon, các trang [id, nhãn ngắn trên thanh phân đoạn] */
+/* 6 nhóm trên thanh tab: tên, icon, các trang [id, nhãn ngắn trên thanh phân đoạn] */
 const GROUPS = [
   { id: 'today', name: 'Hôm nay', art: 'house-line', pages: [['home', 'Tổng quan'], ['month', 'Tháng'], ['overview', 'Năm']] },
+  { id: 'diary', name: 'Nhật ký', art: 'notebook', pages: [['diary', 'Nhật ký']] },
   { id: 'goal', name: 'Mục tiêu', art: 'target', pages: [['goals', 'Goals'], ['vision', 'Vision'], ['quest', 'Side Quest'], ['review', 'Review']] },
   { id: 'train', name: 'Rèn luyện', art: 'check-circle', pages: [['habit', 'Habit'], ['study', 'Study'], ['syllabus', 'Syllabus'], ['content', 'Content']] },
   { id: 'money', name: 'Tiền', art: 'wallet', pages: [['expense', 'Thu chi'], ['budget', 'Ngân sách'], ['wallet', 'Ví, nợ'], ['finance', 'Mục tiêu']] },
@@ -369,6 +371,38 @@ const saveUi = () => localStorage.setItem('planner-ui', JSON.stringify({ y: ui.y
 const section = () => { const s = location.hash.replace(/^#\/?/, ''); return SECTIONS[s] ? s : 'home'; };
 const goto = (sec, y, m) => { if (y) ui.y = y; if (m) ui.m = m; saveUi(); if (section() === sec) render(); else location.hash = `#/${sec}`; };
 
+/* ---------- Chuyển cảnh ----------
+   morph(từ, cập nhật, tới): phần tử cũ biến hình thành phần tử mới. Trình duyệt không hỗ trợ hoặc máy tắt chuyển động thì chỉ cập nhật. */
+const still = () => document.body.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+function morph(from, update, to, dir = '') {
+  if (!document.startViewTransition || document.hidden || still()) { update(); return; }
+  const name = (el, v) => { if (el) el.style.viewTransitionName = v; };
+  let end = null;
+  document.documentElement.dataset.dir = dir;
+  name(from, 'hero');
+  const vt = document.startViewTransition(() => { name(from, ''); update(); end = to?.(); name(end, 'hero'); });
+  vt.updateCallbackDone.catch((e) => console.error(e));
+  vt.ready.catch(() => {});                                   // bị bỏ qua vì có lần chuyển mới: không sao
+  vt.finished.catch(() => {}).then(() => name(end, ''));
+}
+/* Đổi trang: khung ở Tổng quan nở ra thành trang, và thu lại khi về */
+function navigate() {
+  const prev = drawn, next = section(), order = GROUPS.flatMap((g) => g.pages.map(([id]) => id)), first = () => document.querySelector('#page > .pagehead')?.nextElementSibling, panel = (sec) => document.querySelector(`.home-panel[data-sec="${sec}"]`);
+  const near = (el) => { const r = el?.getBoundingClientRect(); return r && r.bottom > 0 && r.top < innerHeight ? el : null; };
+  if (prev === 'home' && near(panel(next))) morph(panel(next), render, first);
+  else if (next === 'home' && prev) { const old = near(first()); morph(old, render, () => near(panel(prev))); }
+  else morph(null, render, null, order.indexOf(next) < order.indexOf(prev) ? 'back' : 'go');
+}
+/* Vài hình bay lên từ chỗ vừa bấm */
+function burst(at, mark) {
+  if (still() || document.body.dataset.motion === 'soft') return;
+  const r = at.getBoundingClientRect(), box = h('div', { class: 'burst', 'aria-hidden': 'true' });
+  (at.closest('dialog') || document.body).append(box);
+  const runs = Array.from({ length: 9 }, (_, i) => { const s = h('span', {}, mark), a = (i / 9) * Math.PI * 2 + Math.random(), k = 34 + Math.random() * 44; s.style.left = `${r.left + r.width / 2}px`; s.style.top = `${r.top + r.height / 2}px`; box.append(s);
+    return s.animate([{ transform: 'translate(-50%, -50%) scale(.3)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * k}px), calc(-50% + ${Math.sin(a) * k - 34}px)) scale(${0.8 + Math.random() * 0.7}) rotate(${Math.random() * 60 - 30}deg)`, opacity: 1, offset: 0.55 }, { transform: `translate(calc(-50% + ${Math.cos(a) * k * 1.2}px), calc(-50% + ${Math.sin(a) * k - 74}px)) scale(.6)`, opacity: 0 }], { duration: 750 + Math.random() * 350, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: 'forwards' }).finished; });
+  Promise.allSettled(runs).then(() => box.remove());
+}
+
 let drawn = null;
 let drawnDay = '';
 function render() {
@@ -387,12 +421,12 @@ function render() {
   // Bấm nhóm khác thì về trang xem gần nhất của nhóm đó, bấm nhóm đang mở thì về trang đầu
   document.getElementById('nav').replaceChildren(...[
     wifi ? h('button', { type: 'button', class: 'phone-btn', onclick: phoneDialog }, art('device-mobile-camera', 'mini'), 'Điện thoại') : null,
-    h('div', { class: 'tabs' }, GROUPS.map((g) => h('a', { href: `#/${(g !== group && g.last) || g.pages[0][0]}`, style: { '--h': hueOf(g.pages[0][0]) }, 'aria-current': g === group ? 'true' : null }, art(g.art, 'mini'), h('span', {}, g.name)))),
+    h('div', { class: 'tabs' }, GROUPS.map((g) => h('a', { href: `#/${(g !== group && g.last) || g.pages[0][0]}`, style: { '--h': hueOf(g.pages[0][0]) }, 'aria-current': g === group ? 'true' : null }, g === group ? h('i', { class: 'pill tabpill' }) : null, art(g.art, 'mini'), h('span', {}, g.name)))),
     h('div', { id: 'savestate', title: dataDir && `Dữ liệu nằm ở ${dataDir}` })].filter(Boolean));
   let body;
   try { body = PAGES[sec](); } catch (e) { console.error(e); body = h('p', { class: 'empty' }, `Trang này bị lỗi: ${e.message}`); }
   const head = h('header', { class: 'pagehead' },
-    h('nav', { class: 'seg', 'aria-label': `Các trang trong nhóm ${group.name}` }, group.pages.map(([id, label]) => h('a', { href: `#/${id}`, 'aria-current': id === sec ? 'page' : null }, label))),
+    group.pages.length < 2 ? null : h('nav', { class: 'seg', 'aria-label': `Các trang trong nhóm ${group.name}` }, group.pages.map(([id, label]) => h('a', { href: `#/${id}`, 'aria-current': id === sec ? 'page' : null }, id === sec ? h('i', { class: 'pill segpill' }) : null, label))),
     h('div', { class: 'pagetitle' }, sec === 'home' ? PAGES.homeTitle() : h('h1', {}, SECTIONS[sec][0]),
       SECTIONS[sec][2] && periodPicker(SECTIONS[sec][2]),
 h('button', { type: 'button', class: 'swatch', 'aria-label': 'Giao diện', onclick: () => Look.open(sec) }, icon('image'), 'Giao diện')));
@@ -457,7 +491,7 @@ async function boot() {
     return;
   }
   wireTips();
-  addEventListener('hashchange', () => { document.querySelectorAll('dialog').forEach((d) => d.close()); render(); });
+  addEventListener('hashchange', () => { document.querySelectorAll('dialog').forEach((d) => d.close()); navigate(); });
   // Lấy dữ liệu mới khi máy khác vừa sửa, hoặc sang ngày mới. Đang gõ dở thì chờ
   let typed = 0;
   addEventListener('input', () => { typed = Date.now(); }, true);

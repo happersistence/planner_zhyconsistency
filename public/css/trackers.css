@@ -14,7 +14,7 @@
 .habit-scroll { --name: 210px; scroll-padding: 0 70px 0 calc(var(--name) + 6px); }
 .habit-grid { width: 100%; }
 .habit-grid th, .habit-grid td { padding: 3px; text-align: center; }
-.habit-grid thead th { min-width: 36px; font-variant-numeric: tabular-nums; line-height: 1.25; padding: 6px 2px; }
+.habit-grid thead th { min-width: 36px; font-variant-numeric: lining-nums tabular-nums; line-height: 1.25; padding: 6px 2px; }
 .habit-grid thead small { display: block; font-weight: 500; font-size: 11.5px; color: var(--ink2); }
 .habit-grid tbody tr:last-child > * { border-bottom: 0; }
 .habit-grid tr > :last-child { border-right: 0; }
@@ -50,7 +50,7 @@
 .study-goal { display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .study-goal input { width: 72px; text-align: right; }
 .study-timer { display: grid; gap: 12px; }
-.study-clock { font: 700 58px/1.1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.study-clock { font: 700 58px/1.1 var(--display); letter-spacing: -.03em; font-variant-numeric: lining-nums tabular-nums; }
 .study-clock.idle { color: var(--ink2); }
 .study-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .study-form label { display: grid; gap: 3px; align-content: start; }

@@ -2,7 +2,7 @@
 {
   // Trang chủ nói về hôm nay, nên link trong trang mở đúng tháng này
 
-  const panel = (title, sec, ...kids) => h('section', { class: 'home-panel', style: { '--h': hueOf(sec) } },
+  const panel = (title, sec, ...kids) => h('section', { class: 'home-panel', 'data-sec': sec, style: { '--h': hueOf(sec) } },
     h('header', {}, h('h2', {}, title), h('a', { href: `#/${sec}`, onclick: () => { const t = today(); ui.y = t.y; ui.m = t.m; saveUi(); }, 'aria-label': `Mở ${SECTIONS[sec][0]}` }, 'Mở', icon('right'))), ...kids, art(SECTION_ART[sec][0], 'wm'));
   const line = (label, value, bar) => h('div', { class: 'home-line' }, h('span', {}, label), h('span', { class: 'num muted' }, value), bar);
 
@@ -53,6 +53,7 @@
           } }), h('span', {}, hb.name || '(chưa đặt tên)'))))), habitSum] : h('p', { class: 'muted' }, 'Mở Habit Tracker để thêm thói quen đầu tiên.')),
         panel('Học hôm nay', 'study', h('strong', { class: 'home-big' }, hours(studied)), studyGoal ? [progress(studied, studyGoal, { label: 'Mục tiêu học hôm nay' }), h('p', { class: 'muted' }, `Mục tiêu ${hours(studyGoal)} mỗi ngày`)] : null,
           h('p', { class: 'muted' }, `Cả tháng: ${hours(studyMin(y, m))}`)),
+        Diary.homePanel(),
         panel('Tiền hôm nay', 'expense', h('span', { class: 'muted' }, 'Còn tiêu được'), h('strong', { class: 'home-big' }, money(Math.max(0, pace.perDay - pace.todaySpent))), progress(spent, limit, { label: 'Đã dùng so với hạn mức', over: spent > limit }),
           h('p', { class: spent > limit ? 'home-bad' : 'muted' }, spent > limit ? `Tháng này vượt hạn mức ${money(spent - limit)}` : `Tháng này đã chi ${money(spent)} / ${moneyShort(limit)}`),
           bills.length ? h('p', { class: 'home-bad' }, `🔔 Sắp phải trả: ${bills.map((b) => b.name).join(', ')}`) : null),

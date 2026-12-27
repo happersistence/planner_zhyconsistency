@@ -81,6 +81,7 @@ const ICONS = {
 };
 /* Mỗi trang: icon đầu là icon của trang, cả bộ rải ra làm nền */
 const SECTION_ART = {
+  diary: ["book-open-text","pencil-line","heart","moon-stars","coffee","notebook"],
   home: ["house-line","sun","coffee","potted-plant","calendar-dots","heart"],
   review: ["book-open-text","medal","hourglass-medium","pencil-line","star"],
   vision: ["grid-nine","eye","lightbulb","sparkle","image"],

@@ -77,19 +77,18 @@
 
   /* To-do và diary của một ngày. Dòng trống chỉ nằm trên màn hình, không ghi vào dữ liệu.
      notify(chữ, hoàn tác) báo khi xoá một to-do có chữ. */
-  function dayEditor(y, m, d, { onchange, notify, diaryRows = 1 }) {
+  function dayEditor(y, m, d, { onchange, notify }) {
     const key = `month/${y}-${m}`, at = `${d}/${m}`;
     const saved = peek(key)?.days?.[d];
     let list = (saved?.todos || []).map((t) => ({ ...t }));
-    let diary = saved?.diary || '';
 
     const commit = () => {
       const todos = list.filter((t) => filled(t.text));
-      const keep = todos.length > 0 || filled(diary);
+      const keep = todos.length > 0 || Diary.written(peek(key)?.days?.[d] || {});   // nhật ký của ngày do Diary quản lý
       if (!keep && !peek(key)?.days?.[d]) return;
       const doc = get(key, () => ({ days: {} }));
       doc.days ??= {};
-      if (keep) doc.days[d] = { ...doc.days[d], todos, diary: filled(diary) ? diary : '' };
+      if (keep) doc.days[d] = { ...doc.days[d], todos };
       else delete doc.days[d];
       save(key);
       onchange();
@@ -176,7 +175,7 @@
     } }, icon('plus'), 'to-do');
 
     const el = h('div', { class: 'month-edit' }, ul, add,
-      autoText(diary, (v) => { diary = v; commit(); }, { label: `Diary ngày ${at}`, placeholder: 'Diary...', class: 'auto month-diary', rows: diaryRows }));
+      Diary.cell(y, m, d, onchange));
 
     // Rời khỏi ngày: dọn dòng trống. Chờ một chút để khung không co lại giữa cú click sang chỗ khác.
     el.addEventListener('focusout', () => setTimeout(() => {
@@ -194,11 +193,10 @@
     let changed = false;
     // Toast nằm dưới lớp dialog nên hoàn tác được đặt ngay trong dialog
     const editor = dayEditor(y, m, d, {
-      diaryRows: 5,
       onchange: () => { changed = true; undo.replaceChildren(); onchange(); },
       notify: (msg, run) => undo.replaceChildren(msg, btn('Hoàn tác', () => { undo.replaceChildren(); run(); editor.querySelector('.month-add').focus(); }, { kind: 'small' })),
     });
-    const dlg = dialog(`${WEEKDAYS[dow(y, m, d)]}, ${d}/${m}/${y}`, filled(event) && h('p', { class: 'month-event' }, event), editor, undo);
+    const dlg = dialog(`${WEEKDAYS[dow(y, m, d)]}, ${d}/${m}/${y}`, filled(event) && h('p', { class: 'month-event' }, event), Diary.moodPick(y, m, d, () => { changed = true; }), editor, undo, h('footer', {}, btn('Mở trang Nhật ký', () => { dlg.close(); Diary.open(y, m, d); }), btn('Xong', () => dlg.close(), { kind: 'primary' })));
     dlg.classList.add('month-dialog');
     dlg.addEventListener('close', () => onclose(changed));
     growAll(dlg);
@@ -214,7 +212,7 @@
     if (picked?.y !== y || picked.m !== m) picked = { y, m, d: now.y === y && now.m === m ? now.d : 1 };
     const marks = (d) => {
       const x = peek(`month/${y}-${m}`)?.days?.[d], todos = (x?.todos || []).filter((t) => filled(t.text)), left = todos.filter((t) => !t.done).length;
-      return [todos.length && (left ? ['todo', `${left} to-do chưa xong`] : ['done', 'to-do đã xong hết']), filled(events[`${m}-${d}`]) && ['event', 'có sự kiện'], filled(x?.diary) && ['diary', 'có diary']].filter(Boolean);
+      return [todos.length && (left ? ['todo', `${left} to-do chưa xong`] : ['done', 'to-do đã xong hết']), filled(events[`${m}-${d}`]) && ['event', 'có sự kiện'], x && Diary.written(x) && ['diary', 'có nhật ký']].filter(Boolean);
     };
     const cell = (d) => {
       const w = dow(y, m, d), al = Almanac.lunar(d, m, y);
@@ -272,7 +270,7 @@
         },
       }), { kind: 'month-open' });
       const box = h('section', { class: `month-day${w % 6 === 0 ? ' weekend' : ''}${isNow ? ' today' : ''}`, 'aria-label': `${WEEKDAYS[w]} ${d}/${m}${isNow ? ', hôm nay' : ''}`, tabindex: isNow ? -1 : null },
-        h('header', {}, h('strong', { class: 'month-num' }, d), h('span', { class: 'month-wd' }, WEEKDAYS[w]), expand),
+        h('header', {}, h('strong', { class: 'month-num' }, d), h('span', { class: 'month-wd' }, WEEKDAYS[w]), Diary.entry(y, m, d).mood ? h('span', { class: 'month-mood', title: Diary.mood(Diary.entry(y, m, d).mood)[2] }, Diary.mood(Diary.entry(y, m, d).mood)[1]) : null, expand),
         Fate.chip(y, m, d, birth),
         filled(event) && h('button', { type: 'button', class: 'month-event', title: `${event}\n(mở Yearly Overview)`, onclick: () => goto('overview', y) }, h('span', {}, event)),
         dayEditor(y, m, d, {

@@ -40,7 +40,7 @@
 .expense-cap { display: grid; gap: 10px; align-content: start; }
 .expense-field { display: grid; gap: 4px; min-width: 0; }
 .expense-field > span, .expense-field small { color: var(--ink2); font-size: 13px; }
-.expense-field strong, .expense-field input.money { font: 700 21px/1.4 var(--display); font-variant-numeric: tabular-nums; }
+.expense-field strong, .expense-field input.money { font: 700 21px/1.4 var(--display); font-variant-numeric: lining-nums tabular-nums; }
 .expense-field strong { padding: 7px 0; overflow-wrap: anywhere; }
 .expense-field input.money { width: 100%; text-align: left; }
 .expense-field input.money::placeholder { color: var(--ink2); font-weight: 500; }
@@ -55,7 +55,7 @@
 .expense-msg.over span { color: var(--ink); }
 
 .expense-scroll { max-height: max(380px, calc(100vh - 150px)); scroll-padding: 44px 0 44px 92px; }
-.expense-grid { width: 100%; font-variant-numeric: tabular-nums; }
+.expense-grid { width: 100%; font-variant-numeric: lining-nums tabular-nums; }
 .expense-grid th, .expense-grid td { padding: 2px 3px; white-space: nowrap; }
 .expense-grid tr > :last-child { border-right: 0; }
 .expense-grid thead th { position: sticky; top: 0; z-index: 2; padding: 9px 12px; text-align: right; }
