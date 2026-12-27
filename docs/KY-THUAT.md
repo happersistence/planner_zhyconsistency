@@ -6,6 +6,7 @@
 - [Cấu trúc thư mục](#cấu-trúc-thư-mục)
 - [Phần tự hiểu và gợi ý](#phần-tự-hiểu-và-gợi-ý)
 - [Thang bo góc](#thang-bo-góc)
+- [Màu từng phần](#màu-từng-phần)
 - [Dữ liệu](#dữ-liệu)
 - [API](#api)
 - [Lưu và gộp thay đổi](#lưu-và-gộp-thay-đổi)
@@ -101,13 +102,17 @@ Tất cả là luật viết tay chạy trong trình duyệt, không gọi dịc
 - Kèm `corner-shape: var(--cs)` để có góc cong mềm. Trình duyệt có hỗ trợ thì bán kính tự tăng 14%, chưa hỗ trợ (Safari, Firefox) thì là góc tròn thường.
 - Nút, thanh chọn: `99px`. Hình tròn: `50%`. Hai loại này không kèm `corner-shape`.
 
+## Màu từng phần
+
+Danh sách phần nằm ở `PAINT` trong `look.js`. Mỗi phần có màu thì `body` mang lớp `p-<phần>` và hai biến `--c-<phần>`, `--i-<phần>` (chữ đọc được trên màu đó). Luật nằm trong `css/paint.css`, nạp sau cùng. Thêm phần mới: một dòng trong `PAINT`, một luật trong `paint.css`, một phần tử `data-p` trong khung xem thử (hoặc xử lý riêng trong `seen` như hộp thoại).
+
 ## Dữ liệu
 
 `planner.json` là một đối tượng, mỗi khoá là một **mục** được lưu độc lập:
 
 | Khoá | Nội dung |
 |---|---|
-| `settings` | Giao diện chung (`look`), giao diện từng trang (`looks`), trong đó `dark` là off, on hoặc auto, `tone` là độ đậm nền, `wall: {k: 'mix', c, a, s}` là nền tự pha, màu, sticker, ảnh, font, cảm xúc tự tạo (`moods`), danh sách đã sửa (`custom`), mốc số (`nums`), gợi ý tiền đã ẩn (`hidden`), gợi ý hôm nay đang ẩn (`snoozed`), nhắc nhở (`remind`), hạn mức chung (`expenseLimit`) và riêng từng tháng (`limits`) |
+| `settings` | Giao diện chung (`look`), giao diện từng trang (`looks`), trong đó `dark` là off, on hoặc auto, `tone` là độ đậm nền, `wall: {k: 'mix', c, a, s}` là nền tự pha, `paint: {day, night}` là màu từng phần, màu, sticker, ảnh, font, cảm xúc tự tạo (`moods`), danh sách đã sửa (`custom`), mốc số (`nums`), gợi ý tiền đã ẩn (`hidden`), gợi ý hôm nay đang ẩn (`snoozed`), nhắc nhở (`remind`), hạn mức chung (`expenseLimit`) và riêng từng tháng (`limits`) |
 | `profile` | Tên, ngày giờ sinh, nơi sinh, giới tính |
 | `month/Y-M` | To-do, tâm trạng và bài nhật ký theo ngày. Việc có `at`, `len` (phút) là đã xếp giờ ở trang Lịch, `cal` là mã lịch (danh sách `cals` trong Tuỳ biến). `skip` là các chuỗi lặp đã bỏ ở ngày đó |
 | `repeat` | Quy tắc lặp của to-do. Lần lặp được tính khi xem, chỉ ghi vào `month` khi bạn tick, sửa hoặc dời |

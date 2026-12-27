@@ -275,6 +275,17 @@ Bấm **Giao diện** ở góc phải mỗi trang. Mọi thay đổi chỉ là x
 
 **Nền màu.** Cũng ở mục đó: kéo **Độ đậm màu nền** xuống để trang nhạt hơn, hoặc bấm **Tự pha màu** để chọn 2 hay 3 màu, đổ dải thẳng hoặc loang mềm. Màu tự pha quá tối thì planner phủ nhạt bớt ở chế độ sáng để chữ vẫn đọc được.
 
+**Màu từng phần.** Mục này trong hộp Giao diện cho đổi riêng 12 phần: thanh menu (header), mục đang mở, thanh trang con, tên trang, nút đầu trang, nút bấm chính, nút bấm phụ, ô nhập, dấu tick, thanh tiến độ và biểu đồ, thẻ và bảng, hộp thoại.
+
+1. Bấm thẳng vào phần muốn đổi trong khung xem thử, hoặc bấm ô màu tròn trong danh sách.
+2. Hoặc chọn một màu ở **Phối từ một màu**, rồi bấm **Cùng tông**, **Menu đậm**, **Hai màu** hay **Ba màu** để có cả bộ. Sau đó chỉnh lại từng phần.
+3. Bấm **Tất cả trang** hoặc **Chỉ trang này** để lưu.
+
+- Phần chưa chọn màu vẫn theo màu trang. Bấm ✕ để trả một phần về như cũ.
+- Chữ trên nút và menu tự đổi đen hoặc trắng. Ô nhập, thẻ và hộp thoại tự nhạt bớt (nền tối thì sẫm lại) khi màu quá gắt, để chữ vẫn đọc được.
+- Nền tối tự lấy theo màu của nền sáng. Muốn khác thì chuyển **Chế độ** sang **Tối** rồi chọn màu riêng.
+- Ưng rồi thì **Lưu thành bộ của tôi** để dùng lại.
+
 **Bo góc.** Kéo **Giao diện → Thẻ, màu, chuyển động → Bo góc**. Thẻ, hộp, ô nhập, ô lịch và ảnh đổi theo cùng một tỉ lệ, khối nhỏ bo ít hơn khối lớn. Nút và thanh chọn luôn tròn hai đầu.
 
 ### Thêm hình, sticker, font
