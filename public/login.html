@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Planner</title>
+<link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/app.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Planner">
+<style>
+@font-face { font-family: 'Planner Inter'; src: url('/fonts/inter.woff2') format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: #f7f1f3; color: #1b191d; font: 400 16px/1.5 'Planner Inter', system-ui, sans-serif; }
+form { width: min(100%, 340px); display: grid; gap: 14px; text-align: center; justify-items: center; }
+img { width: 76px; border-radius: 18px; } h1 { margin: 0; font-size: 26px; letter-spacing: -.02em; } p { margin: 0; color: #625d66; }
+input { width: 100%; padding: 14px; border: 0; border-radius: 16px; background: #fff; color: inherit; font: 600 28px/1.2 inherit; font-family: inherit; text-align: center; letter-spacing: .3em; }
+button { width: 100%; min-height: 50px; border: 0; border-radius: 99px; background: #a8326a; color: #fff; font: 600 17px inherit; font-family: inherit; } button:disabled { opacity: .5; }
+:focus-visible { outline: 2px solid #a8326a; outline-offset: 2px; } #err { min-height: 24px; color: #b3261e; font-weight: 500; }
+</style>
+</head>
+<body>
+<form>
+  <img src="/icon-180.png" alt="">
+  <h1>My Planner</h1>
+  <p id="hint">Nhập mã PIN 6 số hiện trên máy tính, trong nút Điện thoại.</p>
+  <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="Mã PIN" aria-describedby="hint err" autofocus>
+  <button>Mở planner</button>
+  <p id="err" role="alert"></p>
+</form>
+<script>
+const form = document.querySelector('form'), pin = document.getElementById('pin'), err = document.getElementById('err'), go = document.querySelector('button');
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  if (go.disabled) return;
+  if (!/^[0-9]{6}$/.test(pin.value)) { err.textContent = 'Mã PIN gồm 6 số.'; return; }
+  go.disabled = true; err.textContent = '';
+  try {
+    const r = await fetch('/api/login', { method: 'POST', body: JSON.stringify({ pin: pin.value }) });
+    if (r.ok) { location.reload(); return; }
+    err.textContent = (await r.json()).error;
+  } catch (e2) { err.textContent = 'Không nối được tới máy tính.'; }
+  go.disabled = false; pin.select();
+};
+pin.oninput = () => { if (pin.value.length === 6) form.requestSubmit(); };
+</script>
+</body>
+</html>

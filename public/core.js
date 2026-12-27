@@ -89,6 +89,39 @@ function moneyInput(value, onset, { neg = false, label = 'Số tiền', placehol
 let db = {};
 let rev = 0;
 let dataDir = '';
+let wifi = null;                        // chỉ có trên máy đang chạy planner
+let tags = {};                          // dấu của bản trên máy chủ mà trang này đang giữ
+let base = {};                          // chính bản đó, để biết mình đã sửa gì khi phải gộp
+let stale = false;                      // đã gộp dữ liệu mới nhưng chưa vẽ lại
+function adopt(s) {
+  db = s.data; rev = s.rev; tags = s.tags;
+  base = Object.fromEntries(Object.entries(db).map(([k, v]) => [k, JSON.stringify(v)]));
+}
+
+/* Gộp thay đổi của máy khác (theirs) vào bản đang sửa (mine), so với bản gốc chung (old).
+   Sửa ngay trên mine vì các ô nhập đang giữ tham chiếu tới nó. Hai bên cùng sửa một ô thì giữ bản mine. */
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isObj = (x) => x !== null && typeof x === 'object';
+const byId = (x) => Array.isArray(x) && x.every((v) => isObj(v) && v.id != null);
+function merge(mine, old, theirs) {
+  if (Array.isArray(mine)) {
+    if (byId(mine) && byId(theirs)) {
+      const was = byId(old) ? old : [], find = (list, id) => list.find((v) => v.id === id);
+      const keep = mine.filter((v) => { const o = find(was, v.id); return !o || find(theirs, v.id) || !same(o, v); });
+      keep.forEach((v) => { const t = find(theirs, v.id); if (t) merge(v, find(was, v.id), t); });
+      const added = theirs.filter((v) => !find(keep, v.id) && !find(was, v.id));
+      mine.splice(0, mine.length, ...keep, ...added);
+      return;
+    }
+    if (mine.length !== theirs.length) return;
+  }
+  for (const k of new Set([...Object.keys(theirs), ...Object.keys(mine)])) {
+    const m = mine[k], o = old?.[k], t = theirs[k];
+    if (same(m, t)) continue;
+    if (isObj(m) && isObj(t) && Array.isArray(m) === Array.isArray(t) && !(Array.isArray(m) && !byId(m) && m.length !== t.length)) merge(m, o, t);
+    else if (same(m, o)) { if (t === undefined) delete mine[k]; else mine[k] = t; }
+  }
+}
 const dirty = new Set();
 let saveTimer = null;
 let saving = false;
@@ -118,9 +151,20 @@ async function flush(leaving = false) {
       dirty.delete(key);
       const body = JSON.stringify(db[key] ?? null);
       try {
-        const r = await fetch(`/api/doc/${key}`, { method: 'PUT', body, keepalive: leaving && body.length < 20000 });
+        const r = await fetch(`/api/doc/${key}`, { method: 'PUT', body, headers: { 'X-Base': tags[key] || 'none' }, keepalive: leaving && body.length < 20000 });
+        if (r.status === 401) { location.reload(); return; }
+        if (r.status === 409) {
+          const now = await r.json();
+          if (isObj(db[key]) && isObj(now.data)) merge(db[key], JSON.parse(base[key] || 'null'), now.data);
+          base[key] = JSON.stringify(now.data); tags[key] = now.tag;
+          dirty.add(key); stale = true;
+          continue;
+        }
         if (!r.ok) throw new Error(r.status);
-        rev = (await r.json()).rev;
+        const ok = await r.json();
+        // Rev nhảy hơn 1 nghĩa là máy khác cũng vừa lưu: giữ rev cũ để lần hỏi sau tải về
+        if (ok.rev === rev + 1) rev = ok.rev;
+        tags[key] = ok.tag; base[key] = body;
         saveFailed = false;
       } catch (e) { dirty.add(key); saveFailed = true; break; }
     }
@@ -346,9 +390,10 @@ function render() {
   const group = groupOf(sec);
   group.last = sec;
   // Bấm nhóm khác thì về trang xem gần nhất của nhóm đó, bấm nhóm đang mở thì về trang đầu
-  document.getElementById('nav').replaceChildren(
+  document.getElementById('nav').replaceChildren(...[
+    wifi ? h('button', { type: 'button', class: 'phone-btn', onclick: phoneDialog }, art('device-mobile-camera', 'mini'), 'Điện thoại') : null,
     h('div', { class: 'tabs' }, GROUPS.map((g) => h('a', { href: `#/${(g !== group && g.last) || g.pages[0][0]}`, style: { '--h': hueOf(g.pages[0][0]) }, 'aria-current': g === group ? 'true' : null }, art(g.art, 'mini'), h('span', {}, g.name)))),
-    h('div', { id: 'savestate', title: dataDir && `Dữ liệu nằm ở ${dataDir}` }));
+    h('div', { id: 'savestate', title: dataDir && `Dữ liệu nằm ở ${dataDir}` })].filter(Boolean));
   let body;
   try { body = PAGES[sec](); } catch (e) { console.error(e); body = h('p', { class: 'empty' }, `Trang này bị lỗi: ${e.message}`); }
   const head = h('header', { class: 'pagehead' },
@@ -379,11 +424,34 @@ function wireTips() {
   addEventListener('scroll', () => { tip.hidden = true; }, true);
 }
 
+/* ---------- Mở trên điện thoại ---------- */
+function phoneDialog() {
+  const change = async (want) => {
+    try {
+      const r = await fetch('/api/wifi', { method: 'PUT', body: JSON.stringify(want) });
+      if (!r.ok) throw new Error(r.status);
+      wifi = await r.json(); body.refresh();
+    } catch (e) { toast('Không đổi được. Planner còn đang chạy không?'); }
+  };
+  const body = live(() => (wifi.on ? [
+    h('ol', { class: 'phone-steps' },
+      h('li', {}, 'Cho điện thoại vào cùng Wi-Fi với máy tính này.'),
+      h('li', {}, 'Mở trình duyệt trên điện thoại, gõ địa chỉ:', wifi.urls.length ? wifi.urls.map((u) => h('strong', { class: 'phone-code' }, u)) : h('p', { class: 'home-bad' }, 'Máy tính chưa vào mạng nào.')),
+      h('li', {}, 'Nhập mã PIN:', h('strong', { class: 'phone-code num' }, wifi.pin))),
+    h('p', { class: 'muted' }, 'Không vào được? Khi Windows hỏi về tường lửa, bấm Cho phép (Allow). Máy tính phải bật và planner phải đang chạy.'),
+    h('p', { class: 'muted' }, 'Chỉ bật ở Wi-Fi nhà. Đừng bật ở quán cà phê hay Wi-Fi công cộng.'),
+    h('footer', {}, btn('Đổi mã PIN', () => change({ newPin: true }), { title: 'Mọi điện thoại đã đăng nhập phải nhập mã mới' }), btn('Tắt', () => change({ on: false })))]
+    : [h('p', {}, 'Mở planner này trên điện thoại khi cùng Wi-Fi với máy tính. Hai máy dùng chung dữ liệu, và điện thoại phải nhập mã PIN.'),
+      wifi.error && h('p', { class: 'home-bad' }, wifi.error),
+      h('footer', {}, btn('Bật', () => change({ on: true }), { kind: 'primary' }))]), 'stack');
+  dialog('Mở trên điện thoại', body);
+}
+
 async function load() {
-  const s = await (await fetch('/api/state')).json();
-  const changed = s.rev !== rev;
-  db = s.data; rev = s.rev; dataDir = s.dir;
-  return changed;
+  const r = await fetch('/api/state');
+  if (!r.ok) throw new Error(r.status);
+  const s = await r.json();
+  adopt(s); dataDir = s.dir; wifi = s.wifi;
 }
 async function boot() {
   try { await load(); } catch (e) {
@@ -392,17 +460,29 @@ async function boot() {
   }
   wireTips();
   addEventListener('hashchange', () => { document.querySelectorAll('dialog').forEach((d) => d.close()); render(); });
-  // Quay lại tab: lấy dữ liệu mới nếu đã sửa ở tab khác, hoặc sang ngày mới
-  document.addEventListener('visibilitychange', async () => {
-    const busy = () => dirty.size || saving || document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select');
-    if (document.hidden || busy()) return;
+  // Lấy dữ liệu mới khi máy khác vừa sửa, hoặc sang ngày mới. Đang gõ dở thì chờ
+  let typed = 0;
+  addEventListener('input', () => { typed = Date.now(); }, true);
+  const busy = () => dirty.size || saving || document.querySelector('dialog[open]') || (document.activeElement?.matches('input, textarea, select') && Date.now() - typed < 15000);
+  let asking = false;
+  const sync = async () => {
+    if (asking || document.hidden || busy()) return;
+    asking = true;
     try {
-      const s = await (await fetch('/api/state')).json();
-      if (busy()) return;
-      const changed = s.rev !== rev;
-      if (changed) { db = s.data; rev = s.rev; }
-      if (changed || drawnDay !== JSON.stringify(today())) render();
-    } catch (e) { /* server tắt: lần lưu tới sẽ báo */ }
-  });
+      const r = await fetch('/api/rev');
+      if (r.status === 401) { location.reload(); return; }
+      if (!r.ok || busy()) return;
+      if ((await r.json()).rev !== rev) {
+        const s = await fetch('/api/state');
+        if (!s.ok) return;
+        const next = await s.json();
+        if (busy()) return;
+        adopt(next); stale = true;
+      }
+      if (stale || drawnDay !== JSON.stringify(today())) { stale = false; render(); }
+    } catch (e) { /* server tắt: lần lưu tới sẽ báo */ } finally { asking = false; }
+  };
+  document.addEventListener('visibilitychange', sync);
+  setInterval(sync, 4000);
   render();
 }

@@ -11,6 +11,11 @@ Planner cá nhân chạy trên localhost.
 
 `start-planner.bat`, `server.js` và thư mục `public` phải nằm cạnh nhau.
 
+## Mở trên điện thoại
+
+Bấm nút **Điện thoại** ở góc trái trên cùng, chọn **Bật**, rồi mở địa chỉ hiện ra trên
+điện thoại cùng Wi-Fi và nhập mã PIN. Chỉ bật ở mạng nhà.
+
 ## Dữ liệu
 
 Dữ liệu nằm ở thư mục `planner-data` trong thư mục user của từng máy, không nằm

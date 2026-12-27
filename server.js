@@ -1,6 +1,7 @@
 // Planner server: không cần cài thêm gói nào, chỉ cần Node.js.
 //   node server.js          chạy ở http://localhost:4321
 //   node server.js --open   chạy và mở trình duyệt
+// Mở trên điện thoại: bật bằng nút Điện thoại trong planner, chạy ở cổng 4322, phải nhập mã PIN.
 // Dữ liệu nằm ở <thư mục người dùng>/planner-data (đổi bằng biến môi trường PLANNER_DATA).
 const http = require('http');
 const fs = require('fs');
@@ -15,13 +16,15 @@ const DATA = process.env.PLANNER_DATA || path.join(os.homedir(), 'planner-data')
 const UPLOADS = path.join(DATA, 'uploads');
 const BACKUPS = path.join(DATA, 'backups');
 const DB_FILE = path.join(DATA, 'planner.json');
+const WIFI_FILE = path.join(DATA, 'wifi.json');
+const WIFI_PORT = PORT + 1;
 const KEEP_BACKUPS = 30;
 const MAX_JSON = 5 * 1024 * 1024;
 const MAX_IMAGE = 20 * 1024 * 1024;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gif': 'image/gif', '.woff2': 'font/woff2',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gif': 'image/gif', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
 };
 
 const url = `http://localhost:${PORT}`;
@@ -44,6 +47,9 @@ if (fs.existsSync(DB_FILE)) {
   }
 }
 let rev = Date.now();
+/* Dấu của từng mục, để biết mục đó đã bị máy khác sửa hay chưa */
+const tagOf = (key) => (db[key] === undefined ? 'none' : crypto.createHash('sha1').update(JSON.stringify(db[key])).digest('hex').slice(0, 16));
+const tags = () => Object.fromEntries(Object.keys(db).map((k) => [k, tagOf(k)]));
 
 function backupOncePerDay() {
   if (!fs.existsSync(DB_FILE)) return;
@@ -103,25 +109,105 @@ function sendFile(res, root, rel, cache) {
 
 const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 
-const server = http.createServer(async (req, res) => {
+/* ---------- Mở trên điện thoại qua Wi-Fi ----------
+   Máy chủ thứ hai, chỉ chạy khi được bật. Mọi yêu cầu vào đây đều cần mã PIN; trang trên máy này không đổi. */
+let wifi = { on: false, pin: '', sessions: [] };
+try { wifi = { ...wifi, ...JSON.parse(fs.readFileSync(WIFI_FILE, 'utf8')) }; } catch (e) { /* chưa bật lần nào */ }
+const saveWifi = () => fs.writeFileSync(WIFI_FILE, JSON.stringify(wifi));
+const newPin = () => { wifi.pin = String(crypto.randomInt(1e6)).padStart(6, '0'); wifi.sessions = []; };
+const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+let lan = null;
+let lanError = '';
+let fails = 0;
+let lockedUntil = 0;
+
+const isPrivate = (ip) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
+/* Địa chỉ của máy này trong mạng nhà. Bỏ card mạng ảo, Wi-Fi đứng đầu */
+function addresses() {
+  return Object.entries(os.networkInterfaces())
+    .filter(([name]) => !/vethernet|virtual|vmware|vbox|wsl|docker|bluetooth|loopback/i.test(name))
+    .flatMap(([name, list]) => list.filter((a) => (a.family === 'IPv4' || a.family === 4) && !a.internal && isPrivate(a.address)).map((a) => ({ ip: a.address, wifi: /wi-?fi|wlan|wireless/i.test(name) })))
+    .sort((a, b) => b.wifi - a.wifi).map((a) => `${a.ip}:${WIFI_PORT}`);
+}
+const wifiInfo = () => ({ on: !!lan, error: lanError, pin: lan ? wifi.pin : '', urls: lan ? addresses().map((a) => `http://${a}`) : [], devices: wifi.sessions.length });
+
+function startLan() {
+  return new Promise((resolve) => {
+    if (lan) return resolve();
+    const s = http.createServer((req, res) => handle(req, res, true));
+    s.once('error', (e) => { lanError = e.code === 'EADDRINUSE' ? `Cổng ${WIFI_PORT} đang bị chương trình khác dùng.` : e.message; resolve(); });
+    s.listen(WIFI_PORT, '0.0.0.0', () => { lan = s; lanError = ''; resolve(); });
+  });
+}
+function stopLan() {
+  if (!lan) return;
+  lan.close(); lan.closeAllConnections?.();
+  lan = null;
+}
+const loggedIn = (req) => {
+  const t = /(?:^|;\s*)planner=([0-9a-f]{64})/.exec(req.headers.cookie || '');
+  return !!t && wifi.sessions.includes(sha(t[1]));
+};
+async function login(req, res) {
+  const wait = Math.ceil((lockedUntil - Date.now()) / 1000);
+  if (wait > 0) return json(res, 429, { error: `Nhập sai nhiều lần. Thử lại sau ${wait} giây.` });
+  const pin = String(JSON.parse((await readBody(req, 1024)).toString('utf8'))?.pin ?? '');
+  if (Date.now() < lockedUntil) return json(res, 429, { error: 'Nhập sai nhiều lần. Chờ một chút rồi thử lại.' });
+  if (!wifi.pin || !crypto.timingSafeEqual(Buffer.from(sha(pin)), Buffer.from(sha(wifi.pin)))) {
+    // Cứ 5 lần sai thì khoá, mỗi đợt lâu gấp đôi, tối đa 1 giờ
+    if (++fails % 5 === 0) lockedUntil = Date.now() + Math.min(3600, 60 * 2 ** (fails / 5 - 1)) * 1000;
+    return json(res, 401, { error: 'Mã PIN chưa đúng.' });
+  }
+  fails = 0;
+  const token = crypto.randomBytes(32).toString('hex');
+  wifi.sessions = [...wifi.sessions, sha(token)].slice(-10);
+  saveWifi();
+  res.setHeader('Set-Cookie', `planner=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${180 * 86400}`);
+  return json(res, 200, { ok: true });
+}
+const OPEN_FILES = ['/icon.svg', '/icon-180.png', '/app.webmanifest', '/fonts/inter.woff2'];
+
+async function handle(req, res, remote) {
   try {
     // Chỉ nhận yêu cầu từ chính trang planner, trang web khác không đọc hay ghi được.
-    if (!HOSTS.has(req.headers.host)) return json(res, 403, { error: 'forbidden' });
+    const hosts = remote ? new Set(addresses()) : HOSTS;
+    if (!hosts.has(req.headers.host) || (remote && !isPrivate((req.socket.remoteAddress || '').replace('::ffff:', '')))) return json(res, 403, { error: 'forbidden' });
     const origin = req.headers.origin;
-    if (origin && !HOSTS.has(origin.replace(/^http:\/\//, ''))) return json(res, 403, { error: 'forbidden' });
+    if (origin && origin !== `http://${req.headers.host}`) return json(res, 403, { error: 'forbidden' });
 
     const p = decodeURIComponent(new URL(req.url, url).pathname);
 
-    if (req.method === 'GET' && p === '/api/state') return json(res, 200, { app: 'planner', rev, data: db, dir: DATA });
+    if (remote) {
+      if (req.method === 'POST' && p === '/api/login') return await login(req, res);
+      if (!loggedIn(req)) {
+        if (req.method === 'GET' && OPEN_FILES.includes(p)) return sendFile(res, PUBLIC, p, 'no-cache');
+        if (req.method === 'GET' && p === '/') return sendFile(res, PUBLIC, 'login.html', 'no-store');
+        return json(res, 401, { error: 'login' });
+      }
+    } else if (req.method === 'PUT' && p === '/api/wifi') {
+      const want = JSON.parse((await readBody(req, 1024)).toString('utf8'));
+      if (want.newPin || !wifi.pin) newPin();
+      if (want.on === true) await startLan();
+      if (want.on === false) { stopLan(); lanError = ''; }
+      wifi.on = !!lan;
+      saveWifi();
+      return json(res, 200, wifiInfo());
+    }
+
+    if (req.method === 'GET' && p === '/api/rev') return json(res, 200, { rev });
+    if (req.method === 'GET' && p === '/api/state') return json(res, 200, { app: 'planner', rev, tags: tags(), data: db, ...(remote ? {} : { dir: DATA, wifi: wifiInfo() }) });
 
     if (req.method === 'PUT' && p.startsWith('/api/doc/')) {
       const key = p.slice('/api/doc/'.length);
       if (!/^[a-z]+(\/[0-9]{4}(-[0-9]{1,2})?)?$/.test(key)) return json(res, 400, { error: 'bad key' });
       const value = JSON.parse((await readBody(req, MAX_JSON)).toString('utf8'));
+      // Máy khác vừa sửa mục này: trả bản mới về để trang gộp lại, không ghi đè
+      const seen = req.headers['x-base'];
+      if (seen && seen !== tagOf(key)) return json(res, 409, { data: db[key] ?? null, tag: tagOf(key) });
       const before = db[key];
       db[key] = value;
       try { persist(); } catch (e) { db[key] = before; throw e; }
-      return json(res, 200, { rev: ++rev });
+      return json(res, 200, { rev: ++rev, tag: tagOf(key) });
     }
 
     if (req.method === 'POST' && p === '/api/upload') {
@@ -140,7 +226,8 @@ const server = http.createServer(async (req, res) => {
     console.error(e);
     if (!res.headersSent) json(res, e.status || (e instanceof SyntaxError || e instanceof URIError ? 400 : 500), { error: e.message });
   }
-});
+}
+const server = http.createServer((req, res) => handle(req, res, false));
 
 server.on('error', (e) => {
   if (e.code !== 'EADDRINUSE') throw e;
@@ -158,4 +245,5 @@ server.on('error', (e) => {
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`Planner: ${url}\nDữ liệu: ${DATA}`);
   openBrowser();
+  if (wifi.on) startLan().then(() => console.log(lan ? `Điện thoại: ${wifiInfo().urls.join('  ')}` : `Không bật được Wi-Fi: ${lanError}`));
 });
