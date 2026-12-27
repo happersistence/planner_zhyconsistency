@@ -1,0 +1,67 @@
+/* Year in Review: giấy kẻ dòng, --rule là khoảng cách dòng và cũng là line-height */
+.review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; }
+.review-grid section { display: grid; grid-template-rows: auto 1fr; gap: 8px; min-width: 0; }
+.review-highlights { grid-column: 1 / -1; }
+.review-grid h2 { color: var(--deep); }
+textarea.review-paper { --rule: 32px; --rows: 10; min-height: calc(var(--rule) * var(--rows) + 18px); padding: 8px 18px 8px 52px; line-height: var(--rule); font-size: 15px; border-radius: var(--r); font-family: var(--hand); border-color: var(--rim); box-shadow: var(--lift);
+  background: linear-gradient(var(--mid), var(--mid)) 38px 0 / 1px 100% no-repeat, linear-gradient(transparent calc(var(--rule) - 1px), var(--line) 0) 0 8px / 100% var(--rule), oklch(1 0 0 / .74); }
+.review-highlights textarea.review-paper { --rows: 9; }
+
+/* Yearly Goals */
+.goals-page { gap: 18px; }
+.goals-add { display: flex; gap: 8px; max-width: 640px; } .goals-add input { flex: 1; }
+.goals-overall { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: baseline; }
+.goals-overall-label { font: 700 16px var(--display); }
+.goals-overall .goals-progress { grid-column: 1 / -1; }
+.goals-progress { display: flex; align-items: center; gap: 10px; } .goals-progress .bar { flex: 1; }
+.goals-pct { min-width: 46px; text-align: right; font: 700 17px var(--display); color: var(--deep); }
+.goals-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; align-items: start; }
+.goals-card { display: grid; gap: 10px; transition: background .3s; }
+.goals-card.done { background: var(--tint); border-color: var(--mid); }
+.goals-card > header { display: flex; align-items: flex-start; gap: 6px; }
+/* Ô .plain lùi ra đúng bằng padding để chữ thẳng hàng với thanh tiến độ */
+.goals-card textarea.goals-title { font: 700 18px/1.35 var(--display); padding: 3px 9px; margin-left: -10px; }
+.goals-card.done .goals-title { color: var(--deep); }
+.goals-card textarea.goals-note { color: var(--ink2); margin: 0 -10px; width: calc(100% + 20px); }
+.goals-manual { display: grid; gap: 2px; } .goals-manual input { width: 100%; margin: 4px 0; }
+.goals-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.goals-steps li { display: grid; grid-template-columns: 18px minmax(0, 1fr) 28px; gap: 4px; align-items: start; }
+.goals-steps input[type=checkbox] { margin-top: 5px; }
+.goals-steps textarea { padding: 3px 6px; }
+.goals-steps li.done textarea { color: var(--ink2); text-decoration: line-through; }
+.goals-steps .ibtn { opacity: 0; }
+.goals-steps li:hover .ibtn, .goals-steps li:focus-within .ibtn { opacity: 1; }
+@media (hover: none) { .goals-steps .ibtn { opacity: 1; } }
+.goals-addstep { display: grid; grid-template-columns: minmax(0, 1fr) 28px; gap: 4px; align-items: center; }
+.goals-card > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.goals-card > footer label { display: flex; align-items: center; gap: 8px; color: var(--ink2); }
+.goals-status { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--deep); }
+.goals-status.late { color: var(--bad); }
+.goals-page .empty { display: grid; gap: 6px; }
+
+/* Financial Goals */
+.finance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px; }
+.finance-card { display: grid; gap: 14px; align-content: start; grid-template-columns: minmax(0, 1fr); }
+.finance-card h2 { color: var(--deep); }
+.finance-target { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ink2); white-space: nowrap; }
+.finance-target input { width: 160px; color: var(--ink); font-weight: 600; }
+/* Chiều cao cố định: đặt mục tiêu xong các nút bên dưới không nhảy chỗ khi đang bấm */
+.finance-status { display: grid; gap: 4px; align-content: start; min-height: 124px; }
+.finance-now { font: 700 28px/1.25 var(--display); overflow-wrap: anywhere; }
+.finance-reached { display: flex; align-items: center; gap: 5px; color: var(--deep); font-weight: 600; }
+.finance-notarget { color: var(--ink2); background: var(--tint); border-radius: 8px; padding: 7px 10px; }
+.finance-auto { display: grid; gap: 4px; }
+.finance-auto label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; } .finance-auto input { margin-top: 1px; }
+.finance-autosum { display: flex; justify-content: space-between; gap: 10px; padding-left: 26px; }
+.finance-add { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+.finance-add input { flex: 1 1 100px; } .finance-add input[type=date] { flex: 0 0 138px; } .finance-add input:not([type=date]):not(.money) { flex-basis: 130px; } .finance-add small { flex-basis: 100%; }
+.finance-list { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; }
+.finance-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto 28px; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.finance-what { display: grid; overflow-wrap: anywhere; } .finance-what .muted { font-size: 12.5px; }
+.finance-out { color: var(--bad); }
+
+@media (max-width: 640px) {
+  .review-grid { grid-template-columns: minmax(0, 1fr); }
+  textarea.review-paper { --rows: 7; padding-left: 34px; padding-right: 12px; background-position: 24px 0, 0 8px; }
+  .review-highlights textarea.review-paper { --rows: 8; }
+}

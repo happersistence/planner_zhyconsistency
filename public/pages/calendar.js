@@ -1,0 +1,257 @@
+/* Yearly Overview và New Month Things */
+{
+  const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+  const filled = (s) => !!s && s.trim() !== '';
+  const composing = (e) => e.isComposing || e.keyCode === 229;   // đang gõ dấu tiếng Việt
+  /* Mũi tên lên ở đầu chữ: -1, xuống ở cuối chữ: 1, còn lại: 0 */
+  const arrowStep = (e) => {
+    const t = e.target;
+    if (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || t.selectionStart !== t.selectionEnd) return 0;
+    if (e.key === 'ArrowUp' && t.selectionStart === 0) return -1;
+    if (e.key === 'ArrowDown' && t.selectionStart === t.value.length) return 1;
+    return 0;
+  };
+  /* Đặt con trỏ sao cho bấm tiếp cùng mũi tên là đi tiếp */
+  const enter = (t, step) => { t.focus(); const p = step < 0 ? 0 : t.value.length; t.setSelectionRange(p, p); };
+
+  /* ---------- Yearly Overview ---------- */
+  PAGES.overview = () => {
+    const y = ui.y, key = `overview/${y}`, now = today();
+    const notes = peek(key) || {};
+    const boxes = {};
+    const months = Array.from({ length: 12 }, (_, i) => i + 1);
+
+    const count = live(() => {
+      const n = Object.values(peek(key) || {}).filter(filled).length;
+      return n ? `${n} ngày có sự kiện` : 'Bấm vào một ô để ghi sự kiện quan trọng.';
+    }, 'overview-count muted');
+
+    const cell = (m, d) => {
+      if (d > daysIn(y, m)) return h('td', { class: 'overview-none' });
+      const k = `${m}-${d}`, w = dow(y, m, d);
+      const text = boxes[k] = autoText(notes[k], (v) => {
+        const doc = get(key);
+        if (filled(v)) doc[k] = v; else delete doc[k];
+        td.classList.toggle('has', filled(v));
+        save(key);
+        count.refresh();
+      }, { label: `${WEEKDAYS[w]} ${d}/${m}`, class: 'auto plain overview-text', 'data-k': k });
+      const td = h('td', { class: [w % 6 === 0 && 'weekend', filled(notes[k]) && 'has', isToday(y, m, d) && 'today'].filter(Boolean).join(' ') },
+        h('div', { class: 'overview-cell' }, h('small', { 'aria-hidden': 'true' }, DOW[w]), text));
+      return td;
+    };
+
+    const table = h('table', {
+      class: 'overview-table',
+      onclick: (e) => { if (e.target.tagName !== 'TEXTAREA') e.target.closest('td')?.querySelector('textarea')?.focus(); },
+      onkeydown: (e) => {
+        if (!e.target.dataset.k || composing(e)) return;
+        const step = arrowStep(e);
+        const [m, d] = e.target.dataset.k.split('-').map(Number);
+        const to = step && boxes[`${m}-${d + step}`];
+        if (to) { e.preventDefault(); enter(to, step); }
+      },
+    },
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col', class: 'overview-corner' }, 'Ngày'), months.map((m) =>
+      h('th', { scope: 'col', class: now.y === y && now.m === m ? 'now' : '' },
+        h('button', { type: 'button', title: `Mở tháng ${m} trong New Month Things`, onclick: () => goto('month', y, m) }, `Tháng ${m}`))))),
+    h('tbody', {}, Array.from({ length: 31 }, (_, i) => h('tr', {}, h('th', { scope: 'row' }, i + 1), months.map((m) => cell(m, i + 1))))));
+
+    const scroller = h('div', { class: 'scroll overview-scroll', 'data-scroll': 'overview' }, table);
+    const toToday = () => {
+      const td = boxes[`${now.m}-${now.d}`].closest('td');
+      scroller.scrollLeft = td.offsetLeft - (scroller.clientWidth - td.offsetWidth) / 2;
+      scroller.scrollTop = td.offsetTop - (scroller.clientHeight - td.offsetHeight) / 2;
+    };
+    // Mới mở trang (không phải vẽ lại): đưa hôm nay vào giữa khung
+    if (now.y === y && drawn !== 'overview') queueMicrotask(toToday);
+
+    return [
+      h('div', { class: 'overview-top' }, count, now.y === y && btn('Hôm nay', () => { toToday(); boxes[`${now.m}-${now.d}`].focus({ preventScroll: true }); }, { kind: 'small' })),
+      scroller,
+    ];
+  };
+
+  /* ---------- New Month Things ---------- */
+  const BULLET = /^\s*(?:(?:[-*+•◦–]|\d+[.)])\s+)?(?:\[[ xX]?\]\s*)?/;
+
+  /* To-do và diary của một ngày. Dòng trống chỉ nằm trên màn hình, không ghi vào dữ liệu.
+     notify(chữ, hoàn tác) báo khi xoá một to-do có chữ. */
+  function dayEditor(y, m, d, { onchange, notify, diaryRows = 1 }) {
+    const key = `month/${y}-${m}`, at = `${d}/${m}`;
+    const saved = peek(key)?.days?.[d];
+    let list = (saved?.todos || []).map((t) => ({ ...t }));
+    let diary = saved?.diary || '';
+
+    const commit = () => {
+      const todos = list.filter((t) => filled(t.text));
+      const keep = todos.length > 0 || filled(diary);
+      if (!keep && !peek(key)?.days?.[d]) return;
+      const doc = get(key, () => ({ days: {} }));
+      doc.days ??= {};
+      if (keep) doc.days[d] = { ...doc.days[d], todos, diary: filled(diary) ? diary : '' };
+      else delete doc.days[d];
+      save(key);
+      onchange();
+    };
+    const blank = (text = '') => ({ id: uid(), text, done: false });
+    const ul = h('ul', { class: 'month-todos' });
+    const textAt = (i) => ul.children[i]?.querySelector('textarea');
+    const draw = (focus = -1, pos = 0) => {
+      ul.replaceChildren(...list.map(row));
+      if (ul.isConnected) growAll(ul);
+      const t = textAt(focus);
+      if (t) { t.focus(); t.setSelectionRange(pos, pos); }
+    };
+
+    /* Chữ có xuống dòng (dán nhiều dòng, hoặc Enter của bàn phím điện thoại): mỗi dòng một bullet */
+    const spread = (i, value, caret, wasBlank) => {
+      const raw = value.split(/\r\n|\r|\n/);
+      const tail = value.slice(caret).split(/\r\n|\r|\n/)[0].length;
+      const lines = raw.map((s, n) => (n || wasBlank ? s.replace(BULLET, '') : s))
+        .filter((s, n) => filled(s) || (raw.length === 2 && n === 1));
+      if (!lines.length) lines.push('');
+      list[i].text = lines[0];
+      list.splice(i + 1, 0, ...lines.slice(1).map(blank));
+      commit();
+      const last = i + lines.length - 1;
+      draw(last, Math.max(0, list[last].text.length - tail));
+    };
+
+    const remove = (i) => {
+      const [t] = list.splice(i, 1);
+      commit();
+      draw();
+      add.focus();
+      if (filled(t.text)) notify('Đã xoá to-do', () => {
+        list.splice(Math.min(i, list.length), 0, t);
+        commit();
+        if (el.isConnected) draw(); else render();
+      });
+    };
+
+    const onkey = (e, i) => {
+      if (composing(e)) return;
+      const t = e.target, { value, selectionStart: a, selectionEnd: b } = t;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!filled(value)) return;
+        if (b === 0) { list.splice(i, 0, blank()); draw(i + 1); return; }   // Enter ở đầu dòng: chèn dòng trống phía trên
+        list[i].text = value.slice(0, a);
+        list.splice(i + 1, 0, blank(value.slice(b).trimStart()));
+        if (a < value.length) commit();
+        draw(i + 1);
+      } else if (e.key === 'Backspace' && value === '') {
+        e.preventDefault();
+        if (e.repeat) return;                                            // giữ phím để xoá chữ thì dừng ở dòng này
+        list.splice(i, 1);
+        const to = Math.max(0, i - 1);
+        draw(to, i ? list[to].text.length : 0);
+        if (!list.length) add.focus();
+      } else {
+        const step = arrowStep(e), to = step && textAt(i + step);
+        if (to) { e.preventDefault(); enter(to, step); }
+      }
+    };
+
+    const row = (t, i) => {
+      const text = autoText(t.text, (v) => {
+        if (/[\r\n]/.test(v)) { spread(i, v, text.selectionStart, !filled(t.text)); return; }
+        t.text = v;
+        commit();
+      }, { label: `To-do ngày ${at}`, class: 'auto plain month-text', onkeydown: (e) => onkey(e, i) });
+      const li = h('li', { class: t.done ? 'done' : '' },
+        h('input', { type: 'checkbox', checked: !!t.done, 'aria-label': `Xong to-do ${i + 1} ngày ${at}`, onchange: (e) => {
+          t.done = e.target.checked;
+          li.classList.toggle('done', t.done);
+          commit();
+        } }),
+        text, iconBtn('trash', 'Xoá to-do', () => remove(i), { kind: 'month-del' }));
+      return li;
+    };
+
+    const add = h('button', { type: 'button', class: 'month-add', 'aria-label': `Thêm to-do ngày ${at}`, onclick: () => {
+      if (!list.length || filled(list.at(-1).text)) list.push(blank());
+      draw(list.length - 1);
+    } }, icon('plus'), 'to-do');
+
+    const el = h('div', { class: 'month-edit' }, ul, add,
+      autoText(diary, (v) => { diary = v; commit(); }, { label: `Diary ngày ${at}`, placeholder: 'Diary...', class: 'auto month-diary', rows: diaryRows }));
+
+    // Rời khỏi ngày: dọn dòng trống. Chờ một chút để khung không co lại giữa cú click sang chỗ khác.
+    el.addEventListener('focusout', () => setTimeout(() => {
+      if (el.contains(document.activeElement) || list.every((t) => filled(t.text))) return;
+      list = list.filter((t) => filled(t.text));
+      draw();
+    }, 300));
+    draw();
+    return el;
+  }
+
+  function openDay(y, m, d, { onchange, onclose }) {
+    const undo = h('div', { class: 'month-undo', role: 'status' });
+    const event = peek(`overview/${y}`)?.[`${m}-${d}`];
+    let changed = false;
+    // Toast nằm dưới lớp dialog nên hoàn tác được đặt ngay trong dialog
+    const editor = dayEditor(y, m, d, {
+      diaryRows: 5,
+      onchange: () => { changed = true; undo.replaceChildren(); onchange(); },
+      notify: (msg, run) => undo.replaceChildren(msg, btn('Hoàn tác', () => { undo.replaceChildren(); run(); editor.querySelector('.month-add').focus(); }, { kind: 'small' })),
+    });
+    const dlg = dialog(`${WEEKDAYS[dow(y, m, d)]}, ${d}/${m}/${y}`, filled(event) && h('p', { class: 'month-event' }, event), editor, undo);
+    dlg.classList.add('month-dialog');
+    dlg.addEventListener('close', () => onclose(changed));
+    growAll(dlg);
+    editor.querySelector('.month-add').focus();
+  }
+
+  PAGES.month = () => {
+    const { y, m } = ui, key = `month/${y}-${m}`, now = today();
+    const events = peek(`overview/${y}`) || {}, birth = Fate.chart();
+
+    const summary = live(() => {
+      const todos = Object.values(peek(key)?.days || {}).flatMap((x) => x.todos || []).filter((t) => filled(t.text));
+      const done = todos.filter((t) => t.done).length;
+      if (!todos.length) return h('p', { class: 'muted' }, 'Tháng này chưa có to-do nào.');
+      return [h('p', {}, h('strong', { class: 'num' }, `${done}/${todos.length}`), ` to-do đã xong (${pct(done, todos.length)}%)`),
+        progress(done, todos.length, { label: 'To-do đã xong trong tháng' })];
+    }, 'month-sum');
+
+    const dayBox = (d) => {
+      const w = dow(y, m, d), event = events[`${m}-${d}`], isNow = isToday(y, m, d);
+      const expand = iconBtn('expand', `Mở rộng ngày ${d}/${m}`, () => openDay(y, m, d, {
+        onchange: () => summary.refresh(),
+        onclose: (changed) => {
+          if (!changed || !box.isConnected) return;
+          const fresh = dayBox(d);
+          box.replaceWith(fresh);
+          growAll(fresh);
+          fresh.querySelector('.month-open').focus({ preventScroll: true });
+        },
+      }), { kind: 'month-open' });
+      const box = h('section', { class: `month-day${w % 6 === 0 ? ' weekend' : ''}${isNow ? ' today' : ''}`, 'aria-label': `${WEEKDAYS[w]} ${d}/${m}${isNow ? ', hôm nay' : ''}`, tabindex: isNow ? -1 : null },
+        h('header', {}, h('strong', { class: 'month-num' }, d), h('span', { class: 'month-wd' }, WEEKDAYS[w]), expand),
+        Fate.chip(y, m, d, birth),
+        filled(event) && h('button', { type: 'button', class: 'month-event', title: `${event}\n(mở Yearly Overview)`, onclick: () => goto('overview', y) }, h('span', {}, event)),
+        dayEditor(y, m, d, {
+          onchange: () => summary.refresh(),
+          notify: (msg, run) => { toast(msg, { label: 'Hoàn tác', run }); undoKey = key; },
+        }));
+      return box;
+    };
+
+    const grid = h('div', { class: 'month-grid' },
+      [1, 2, 3, 4, 5, 6, 0].map((w) => h('div', { class: 'month-dow', 'aria-hidden': 'true' }, DOW[w])),
+      Array.from({ length: (dow(y, m, 1) + 6) % 7 }, () => h('div', { class: 'month-blank', 'aria-hidden': 'true' })),
+      Array.from({ length: daysIn(y, m) }, (_, i) => dayBox(i + 1)));
+
+    return [
+      h('div', { class: 'month-top' }, summary, now.y === y && now.m === m && btn('Hôm nay', () => {
+        const box = grid.querySelector('.today');
+        box.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        box.focus({ preventScroll: true });
+      }, { kind: 'small month-now' })),
+      grid,
+    ];
+  };
+}

@@ -1,0 +1,92 @@
+/* Content, Syllabus Adjustment */
+.tables-search { flex: 0 1 260px; }
+.tables-scroll { max-height: max(360px, calc(100vh - 230px)); scroll-padding: 48px 0 8px; }
+.tables-grid { width: 100%; }
+.tables-grid thead > tr > * { position: sticky; top: 0; z-index: 2; background: var(--soft); text-align: left; padding: 5px 6px 5px 12px; }
+.tables-grid th > div { display: flex; align-items: center; gap: 6px; min-width: 170px; }
+.tables-grid .tables-h-checkbox { width: 1%; }
+.tables-grid .tables-h-checkbox > div { min-width: 160px; }
+.tables-grid th span { overflow-wrap: anywhere; }
+.tables-grid th small { font-weight: 500; color: var(--deep); background: var(--paper); border-radius: 99px; padding: 0 7px; }
+.tables-grid th .ibtn { margin-left: auto; }
+.tables-grid td[class] { display: table-cell; padding: 3px; vertical-align: top; }
+.tables-grid tr > :last-child { border-right: 0; }
+.tables-grid tbody tr:last-child > td { border-bottom: 0; }
+.tables-grid tbody tr:hover > td { background: var(--tint); }
+.tables-grid td :is(input, textarea).plain:focus { background: #fff; }
+.tables-act { width: 38px; }
+.tables-grid tbody .tables-act { padding: 5px; }
+.tables-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.tables-link input { width: 100%; text-overflow: ellipsis; }
+.tables-link a { color: var(--deep); }
+.tables-link input[aria-invalid=true] { border-color: var(--bad); }
+.tables-badlink { grid-column: 1 / -1; padding: 1px 9px 3px; color: var(--bad); }
+.tables-check { display: grid; place-items: center; min-height: 34px; cursor: pointer; }
+.tables-none { padding: 24px; text-align: center; }
+.tables-field { display: grid; gap: 6px; }
+.tables-field > span { font-weight: 600; }
+.tables-err { color: var(--bad); }
+.tables-err:empty { display: none; }
+.tables-types { display: flex; flex-wrap: wrap; gap: 6px; }
+.tables-types label { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; }
+.tables-types label:has(:checked) { background: var(--soft); border-color: var(--bar); font-weight: 600; }
+.tables-types input { accent-color: var(--deep); margin: 0; }
+.dlg .row .btn:disabled { opacity: .5; cursor: default; }
+.tables-del { color: var(--bad); margin-left: auto; }
+
+/* Expense Tracker */
+.expense-summary { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; }
+.expense-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; align-items: start; }
+.expense-cap { display: grid; gap: 10px; align-content: start; }
+.expense-field { display: grid; gap: 4px; min-width: 0; }
+.expense-field > span, .expense-field small { color: var(--ink2); font-size: 13px; }
+.expense-field strong, .expense-field input.money { font: 700 21px/1.4 var(--display); font-variant-numeric: tabular-nums; }
+.expense-field strong { padding: 7px 0; overflow-wrap: anywhere; }
+.expense-field input.money { width: 100%; text-align: left; }
+.expense-field input.money::placeholder { color: var(--ink2); font-weight: 500; }
+.expense-capview { display: grid; gap: 8px; }
+.expense-msg { display: grid; min-height: 42px; }
+.expense-msg strong { font-size: 16px; }
+.expense-msg span { color: var(--ink2); font-size: 13px; }
+.expense-msg.near { background: var(--soft); border-radius: 8px; padding: 6px 10px; }
+.expense-msg.near span { color: var(--ink); }
+.expense-msg.over { background: var(--badsoft); border-radius: 8px; padding: 6px 10px; }
+.expense-msg.over strong { color: var(--bad); }
+.expense-msg.over span { color: var(--ink); }
+
+.expense-scroll { max-height: max(380px, calc(100vh - 150px)); scroll-padding: 44px 0 44px 92px; }
+.expense-grid { width: 100%; font-variant-numeric: tabular-nums; }
+.expense-grid th, .expense-grid td { padding: 2px 3px; white-space: nowrap; }
+.expense-grid tr > :last-child { border-right: 0; }
+.expense-grid thead th { position: sticky; top: 0; z-index: 2; padding: 9px 12px; text-align: right; }
+.expense-grid tr > th:first-child { position: sticky; left: 0; z-index: 1; min-width: 84px; padding: 4px 10px; text-align: left; }
+.expense-grid tbody th { background: #fff; font-weight: 500; }
+.expense-grid tbody th span { display: inline-block; width: 28px; color: var(--ink2); }
+.expense-grid tbody th b { font-weight: 600; }
+.expense-grid tbody input.money { display: block; width: 100%; min-width: 104px; }
+.expense-grid tbody input.money:focus { background: #fff; }
+.expense-grid .expense-total { min-width: 112px; padding: 4px 12px; text-align: right; font-weight: 600; }
+.expense-grid tbody tr:hover > * { background: var(--tint); }
+.expense-grid .weekend > * { background: var(--tint); }
+.expense-grid tbody .now > * { background: var(--soft); }
+.expense-grid tbody .now > th { box-shadow: inset 4px 0 var(--deep); }
+.expense-grid tbody .now > th :is(b, span) { color: var(--deep); font-weight: 700; }
+.expense-grid tfoot > tr > * { position: sticky; bottom: 0; z-index: 2; background: var(--soft); border-top: 1px solid var(--mid); border-bottom: 0; padding: 9px 12px; text-align: right; font-weight: 600; }
+.expense-grid tbody tr:last-child > * { border-bottom: 0; }
+.expense-grid tfoot .expense-total { color: var(--deep); font-weight: 700; }
+.expense-grid :is(thead, tfoot) tr > th:first-child { z-index: 3; padding: 9px 10px; }
+
+.expense-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.expense-charts .card { align-content: start; gap: 18px; }
+.expense-break { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.expense-break li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+.expense-break b { font-weight: 600; }
+.expense-break .num { color: var(--ink2); } .expense-break .num b { color: var(--ink); }
+.expense-break .bar { grid-column: 1 / -1; }
+
+@media (max-width: 1100px) { .expense-summary, .expense-charts { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .expense-flow { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .tables-search { flex: 1 1 100%; }
+  .expense-scroll, .tables-scroll { max-height: 72vh; }
+}

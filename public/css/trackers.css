@@ -1,0 +1,76 @@
+/* Habit Tracker */
+.habit-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; }
+.habit-head > p { flex: 1 1 200px; max-width: 34ch; }
+.habit-ring { position: relative; width: 136px; aspect-ratio: 1; }
+.habit-ring svg { width: 100%; height: 100%; display: block; rotate: -90deg; }
+.habit-ring circle { fill: none; stroke-width: 11; }
+.habit-ring .track { stroke: var(--track); }
+.habit-ring .arc { stroke: var(--bar); }
+.habit-ring > div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.habit-ring strong { font: 700 27px/1.2 var(--display); }
+.habit-ring strong.none { font-size: 17px; color: var(--ink2); }
+.habit-ring span { font-size: 12.5px; color: var(--ink2); }
+
+.habit-scroll { --name: 210px; scroll-padding: 0 70px 0 calc(var(--name) + 6px); }
+.habit-grid { width: 100%; }
+.habit-grid th, .habit-grid td { padding: 3px; text-align: center; }
+.habit-grid thead th { min-width: 36px; font-variant-numeric: tabular-nums; line-height: 1.25; padding: 6px 2px; }
+.habit-grid thead small { display: block; font-weight: 500; font-size: 11.5px; color: var(--ink2); }
+.habit-grid tbody tr:last-child > * { border-bottom: 0; }
+.habit-grid tr > :last-child { border-right: 0; }
+.habit-grid .wk { border-left: 1px solid var(--mid); }
+.habit-grid thead .now { background: var(--mid); }
+.habit-grid thead .now small { color: var(--ink); }
+.habit-grid tbody .now { background: var(--soft); }
+.habit-grid .habit-name { position: sticky; left: 0; z-index: 1; width: var(--name); min-width: var(--name); max-width: var(--name); text-align: left; }
+.habit-grid thead .habit-name { padding-left: 13px; }
+.habit-grid tbody .habit-name { background: #fff; }
+.habit-name > div { display: flex; align-items: center; gap: 2px; }
+.habit-name input { flex: 1; width: 0; text-overflow: ellipsis; font-weight: 500; }
+.habit-grid .habit-pct { min-width: 64px; white-space: nowrap; }
+.habit-tick { display: grid; place-items: center; width: 30px; height: 30px; margin: auto; padding: 0; border: 1.5px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); }
+.habit-tick .ico { opacity: 0; }
+.habit-tick { transition: scale .25s var(--spring); }
+.habit-tick:hover:not(:disabled) { border-color: var(--bar); }
+.habit-tick[aria-pressed=true] { background: var(--mid); border-color: var(--bar); }
+.habit-tick[aria-pressed=true] .ico { opacity: 1; }
+.habit-tick:disabled { background: var(--tint); border-color: transparent; cursor: default; }
+.habit-tick:disabled[aria-pressed=true] { opacity: .5; }
+.habit-add input { flex: 0 1 300px; }
+
+.habit-charts, .study-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.habit-charts .card, .study-pair .card { align-content: start; }
+.habit-wide { grid-column: 1 / -1; }
+.habit-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.habit-rows li { display: grid; grid-template-columns: minmax(90px, 200px) minmax(0, 1fr) 58px; gap: 12px; align-items: center; }
+.habit-rows li > :first-child { overflow-wrap: anywhere; }
+.habit-rows li > :last-child { text-align: right; white-space: nowrap; }
+
+/* Study Time Tracker */
+.study-goal { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.study-goal input { width: 72px; text-align: right; }
+.study-timer { display: grid; gap: 12px; }
+.study-clock { font: 700 58px/1.1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--deep); }
+.study-clock.idle { color: var(--ink2); }
+.study-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.study-form label { display: grid; gap: 3px; align-content: start; }
+.study-form label span { font-size: 13px; color: var(--ink2); }
+.study-form input { width: 100%; }
+.study-form .wide { grid-column: span 2; }
+.study-form label:nth-of-type(4) { grid-column: 1 / -1; }
+.study-form .btn { grid-column: 1 / -1; justify-self: start; }
+.study-err { grid-column: 1 / -1; color: var(--bad); font-weight: 500; }
+.study-err:empty { display: none; }
+.study-list { display: grid; gap: 16px; }
+.study-day header { display: flex; justify-content: space-between; gap: 12px; padding: 5px 12px; background: var(--soft); border-radius: 8px; }
+.study-day ul { list-style: none; margin: 0; padding: 0; }
+.study-day li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 5px 6px 5px 12px; border-bottom: 1px solid var(--line); }
+.study-day li:last-child { border-bottom: 0; }
+.study-day li > :first-child { overflow-wrap: anywhere; }
+
+@media (max-width: 560px) {
+  .habit-scroll { --name: 148px; }
+  .habit-ring { width: 122px; }
+  .habit-rows li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+  .habit-rows li > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
+}

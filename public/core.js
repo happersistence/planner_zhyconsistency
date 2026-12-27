@@ -1,0 +1,389 @@
+/* Nền chung của planner: lưu dữ liệu, dựng DOM, điều hướng, component dùng lại. Xem CONTRACT.md. */
+'use strict';
+
+/* ---------- DOM ---------- */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') typeof v === 'string' ? (el.style.cssText = v) : Object.entries(v).forEach(([a, b]) => el.style.setProperty(a, b));
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'value' || k === 'checked' || k === 'disabled') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat(9).filter((x) => x != null && x !== false));
+  return el;
+}
+
+const btn = (label, onclick, { ico, kind = '', ...rest } = {}) => h('button', { type: 'button', class: `btn ${kind}`, onclick, ...rest }, ico && icon(ico), label);
+const iconBtn = (ico, label, onclick, { kind = '', ...rest } = {}) => h('button', { type: 'button', class: `ibtn ${kind}`, 'aria-label': label, title: label, onclick, ...rest }, icon(ico));
+
+/* live(fn): vùng tự vẽ lại bằng .refresh() mà không đụng tới ô đang gõ */
+function live(fn, cls = 'live') {
+  const el = h('div', { class: cls });
+  el.refresh = () => el.replaceChildren(...[fn()].flat(9).filter((x) => x != null && x !== false));
+  el.refresh();
+  return el;
+}
+
+/* ---------- Ngày tháng, tiền ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = (n) => String(n).padStart(2, '0');
+const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const daysIn = (y, m) => new Date(y, m, 0).getDate();           // m: 1..12
+const dow = (y, m, d) => new Date(y, m - 1, d).getDay();          // 0 = CN
+const today = () => { const n = new Date(); return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() }; };
+const isToday = (y, m, d) => { const t = today(); return t.y === y && t.m === m && t.d === d; };
+const isFuture = (y, m, d) => { const t = today(); return new Date(y, m - 1, d) > new Date(t.y, t.m - 1, t.d); };
+const iso = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;              // giá trị cho <input type=date>
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
+const sum = (xs) => xs.reduce((a, b) => a + (Number(b) || 0), 0);
+const money = (n) => `${Math.round(n || 0).toLocaleString('vi-VN')} đ`;
+function moneyShort(n) {
+  const a = Math.abs(n || 0);
+  if (a >= 1e6) return `${(n / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}tr`;
+  if (a >= 1e3) return `${Math.round(n / 1e3).toLocaleString('vi-VN')}k`;
+  return String(Math.round(n || 0));
+}
+/* "50k", "1.5tr", "1tr5", "11.000.000", "50k+30k" -> số. Rỗng -> null. Sai -> NaN */
+function parseMoney(text, neg = false) {
+  const s = String(text).toLowerCase().replace(/[\sđ₫]|vnd/g, '');
+  if (!s) return null;
+  const sign = neg && s[0] === '-' ? -1 : 1;
+  let total = 0;
+  for (const part of (sign < 0 ? s.slice(1) : s).split('+')) {
+    const m = part.match(/^(\d[\d.,]*)(k|tr|m)?(\d+)?$/);
+    if (!m || (m[3] && !/tr|m/.test(m[2] || ''))) return NaN;
+    if (m[2]) {
+      const grouped = m[2] === 'k' && /^\d{1,3}([.,]\d{3})+$/.test(m[1]);
+      const n = Number(grouped ? m[1].replace(/[.,]/g, '') : m[1].replace(',', '.'));
+      total += (n + (m[3] ? Number(`0.${m[3]}`) : 0)) * (m[2] === 'k' ? 1e3 : 1e6);
+    } else {
+      if (/[.,]/.test(m[1]) && !/^\d{1,3}([.,]\d{3})+$/.test(m[1])) return NaN;
+      total += Number(m[1].replace(/[.,]/g, ''));
+    }
+  }
+  return sign * Math.round(total);
+}
+/* Ô nhập tiền. onset(số|null) chỉ gọi khi giá trị hợp lệ và thay đổi. */
+function moneyInput(value, onset, { neg = false, label = 'Số tiền', placeholder = '0', ...rest } = {}) {
+  let cur = value ?? null;
+  const show = () => (cur == null ? '' : cur.toLocaleString('vi-VN'));
+  const el = h('input', {
+    type: 'text', class: 'money', inputmode: 'text', autocomplete: 'off', 'aria-label': label, placeholder, value: show(),
+    onfocus: () => el.select(),
+    onchange: () => {
+      const n = parseMoney(el.value, neg);
+      if (Number.isNaN(n)) { toast('Chưa hiểu số tiền này. Thử gõ như 50k, 1.5tr hoặc 50000.'); el.value = show(); return; }
+      const changed = n !== cur;
+      cur = n; el.value = show();
+      if (changed) onset(n);
+    }, ...rest,
+  });
+  return el;
+}
+
+/* ---------- Dữ liệu ---------- */
+let db = {};
+let rev = 0;
+let dataDir = '';
+const dirty = new Set();
+let saveTimer = null;
+let saving = false;
+let saveFailed = false;
+
+/* get(key, tạo mặc định): trả về object thật, sửa trực tiếp rồi gọi save(key) */
+function get(key, make = () => ({})) {
+  if (db[key] == null) db[key] = make();
+  return db[key];
+}
+/* peek: đọc mà không tạo */
+const peek = (key) => db[key];
+
+function save(key) {
+  if (undoKey === key) hideToast();
+  dirty.add(key);
+  showSaveState();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, 350);
+}
+async function flush(leaving = false) {
+  if (saving && !leaving) return;
+  saving = true;
+  clearTimeout(saveTimer);
+  try {
+    for (const key of [...dirty]) {
+      dirty.delete(key);
+      const body = JSON.stringify(db[key] ?? null);
+      try {
+        const r = await fetch(`/api/doc/${key}`, { method: 'PUT', body, keepalive: leaving && body.length < 20000 });
+        if (!r.ok) throw new Error(r.status);
+        rev = (await r.json()).rev;
+        saveFailed = false;
+      } catch (e) { dirty.add(key); saveFailed = true; break; }
+    }
+  } finally { saving = false; }
+  showSaveState();
+  if (dirty.size) saveTimer = setTimeout(flush, saveFailed ? 3000 : 350);
+}
+function showSaveState() {
+  const el = document.getElementById('savestate');
+  if (!el) return;
+  el.classList.toggle('bad', saveFailed);
+  el.textContent = saveFailed ? 'Chưa lưu được. Mở lại start-planner.bat, planner sẽ tự lưu tiếp.' : dirty.size || saving ? 'Đang lưu' : 'Đã lưu';
+}
+addEventListener('pagehide', () => dirty.size && flush(true));
+addEventListener('beforeunload', (e) => { if (saveFailed && dirty.size) e.preventDefault(); });
+
+/* ---------- Toast, hoàn tác ---------- */
+let toastTimer = null;
+let undoKey = null;
+function hideToast() { undoKey = null; document.getElementById('toast').replaceChildren(); }
+function toast(msg, action) {
+  clearTimeout(toastTimer);
+  undoKey = null;
+  // Dialog che mọi thứ bên dưới, nên khi đang mở thì toast phải nằm trong dialog
+  const box = document.getElementById('toast');
+  ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(box);
+  box.replaceChildren(h('div', { class: 'toast' }, msg, action && btn(action.label, () => { hideToast(); action.run(); }, { kind: 'small' })));
+  toastTimer = setTimeout(hideToast, 7000);
+}
+/* removeWithUndo('goals/2026', () => {...xoá...}, 'Đã xoá goal') : xoá, lưu, vẽ lại trang, cho hoàn tác */
+function removeWithUndo(key, mutate, msg) {
+  const before = structuredClone(db[key]);
+  mutate();
+  save(key);
+  render();
+  toast(msg, { label: 'Hoàn tác', run: () => { db[key] = before; save(key); render(); } });
+  undoKey = key;
+}
+
+/* ---------- Các trang và màu ---------- */
+const HUES = { 'Hồng': 355, 'San hô': 25, 'Cam': 52, 'Vàng': 85, 'Chanh': 115, 'Xanh lá': 145, 'Ngọc': 170, 'Lam ngọc': 200, 'Xanh trời': 230, 'Xanh tím': 265, 'Tím': 290, 'Mận': 325 };
+
+/* id: [tên, hue mặc định, chọn thời gian: null|'year'|'month'] */
+const SECTIONS = {
+  home: ['Home', 355, null], review: ['Year in Review', 275, 'year'], vision: ['Vision Board', 62, 'year'],
+  goals: ['Yearly Goals', 5, 'year'], finance: ['Financial Goals', 145, 'year'], quest: ['Side Quest of the Year', 228, 'year'],
+  overview: ['Yearly Overview', 85, 'year'], month: ['New Month Things', 285, 'month'],
+  almanac: ['Lịch Hoàng Đạo', 130, 'month'], tarot: ['Tarot mỗi ngày', 320, 'month'], habit: ['Habit Tracker', 205, 'month'],
+  content: ['Content', 245, null], syllabus: ['Syllabus Adjustment', 40, null], study: ['Study Time Tracker', 168, 'month'],
+  expense: ['Expense Tracker', 52, 'month'],
+};
+const hueOf = (sec) => peek('settings')?.hues?.[sec] ?? SECTIONS[sec][1];
+
+function pickColour(sec) {
+  const gap = (x) => { const g = Math.abs(x - hueOf(sec)) % 360; return Math.min(g, 360 - g); };
+  const near = Object.values(HUES).sort((x, y) => gap(x) - gap(y))[0];
+  const d = dialog(`Chọn màu cho ${SECTIONS[sec][0]}`, h('div', { class: 'huepick' }, Object.entries(HUES).map(([name, hue]) =>
+    h('button', { type: 'button', style: { '--h': hue }, 'aria-pressed': String(hue === near), onclick: () => {
+      (get('settings').hues ??= {})[sec] = hue; save('settings'); d.close(); render();
+    } }, h('span', { class: 'tile' }, art(SECTION_ART[sec][0])), name))));
+}
+
+/* ---------- Dialog ---------- */
+function dialog(title, ...body) {
+  const d = h('dialog', { onclose: () => { const t = d.querySelector('#toast'); if (t) document.body.append(t); d.remove(); }, onmousedown: (e) => { if (e.target === d) d.close(); } },
+    h('div', { class: 'dlg' }, h('header', {}, h('h2', {}, title), iconBtn('close', 'Đóng', () => d.close())), ...body));
+  d.style.setProperty('--h', getComputedStyle(document.body).getPropertyValue('--h'));
+  document.body.append(d);
+  d.showModal();
+  return d;
+}
+
+/* ---------- Ảnh ---------- */
+async function uploadImage(file) {
+  if (!file || !file.type.startsWith('image/')) { toast('File này không phải ảnh.'); return null; }
+  try {
+    let blob = file;
+    if (file.type !== 'image/gif') {
+      const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+      const c = h('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      blob = (await new Promise((ok) => c.toBlob(ok, 'image/webp', 0.86))) || file;
+    }
+    const r = await fetch('/api/upload', { method: 'POST', body: blob });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    return j.url;
+  } catch (e) {
+    toast(e instanceof TypeError ? 'Không gửi được ảnh. Planner còn đang chạy không?' : 'Không đọc được ảnh này. Thử JPG, PNG hoặc WEBP.');
+    return null;
+  }
+}
+/* Hộp sửa một ô có chữ và hình. cell = {text, img}. onsave({text, img}) */
+function editCell(title, cell, onsave, { placeholder = 'Viết gì đó' } = {}) {
+  let img = cell.img || '';
+  const preview = live(() => (img ? [h('img', { src: img, alt: '' }), btn('Bỏ hình', () => { img = ''; preview.refresh(); }, { ico: 'trash', kind: 'small' })]
+    : h('p', {}, 'Kéo thả hình vào đây, dán bằng Ctrl+V, hoặc chọn file.')), 'drop');
+  const take = async (file) => { if (!file) return; const u = await uploadImage(file); if (u) { img = u; preview.refresh(); } };
+  const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { take(file.files[0]); file.value = ''; } });
+  const text = h('textarea', { rows: 3, placeholder, 'aria-label': 'Nội dung', value: cell.text || '' });
+  const done = () => { onsave({ text: text.value.trim(), img }); d.close(); };
+  text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); done(); } });
+  const d = dialog(title, text, preview, file,
+    h('div', { class: 'row' }, btn('Chọn hình từ máy', () => file.click(), { ico: 'image' })),
+    h('footer', {}, btn('Huỷ', () => d.close()), btn('Lưu', done, { kind: 'primary' })));
+  d.addEventListener('paste', (e) => { const f = [...e.clipboardData.files][0]; if (f) { e.preventDefault(); take(f); } });
+  d.addEventListener('dragover', (e) => e.preventDefault());
+  d.addEventListener('drop', (e) => { e.preventDefault(); take(e.dataTransfer.files[0]); });
+  text.focus();
+  return d;
+}
+
+/* ---------- Component ---------- */
+function progress(value, max, { label = 'Tiến độ', over = false } = {}) {
+  const p = pct(value, max);
+  return h('div', { class: `bar${over ? ' over' : ''}`, role: 'progressbar', 'aria-label': label, 'aria-valuenow': clamp(p, 0, 100), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuetext': `${p}%` },
+    h('i', { style: { width: `${clamp(p, 0, 100)}%` } }));
+}
+const stat = (label, value, note) => h('div', { class: 'stat' }, h('span', {}, label), h('strong', {}, value), note && h('small', {}, note));
+
+/* Textarea tự cao theo nội dung */
+function autoText(value, oninput, { label, placeholder = '', ...rest } = {}) {
+  const el = h('textarea', { class: 'auto', rows: 1, 'aria-label': label, placeholder, value: value || '', oninput: () => { oninput(el.value); if (!FIELD_SIZING) grow(el); }, ...rest });
+  return el;
+}
+const FIELD_SIZING = CSS.supports('field-sizing', 'content');
+const grow = (el) => { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; };
+const growAll = (root) => { if (!FIELD_SIZING) root.querySelectorAll('textarea.auto').forEach((el) => el.value && grow(el)); };
+
+/* Biểu đồ cột một màu. items: [{label, value, tip, now}], value null = chưa có. line: {value, label} */
+function columns(items, { max, fmt = String, line, label, every = 1 }) {
+  const top = max || 1;
+  return h('figure', { class: 'cols', role: 'group', 'aria-label': label },
+    h('div', { class: 'cols-y', 'aria-hidden': 'true' }, [top, top / 2, 0].map((v) => h('span', {}, fmt(v)))),
+    h('div', { class: 'cols-plot' },
+      items.map((it) => h('div', { class: `col${it.now ? ' now' : ''}`, tabindex: 0, role: 'img', 'aria-label': it.tip, 'data-tip': it.tip },
+        it.value ? h('i', { style: { height: `${clamp((it.value / top) * 100, 1, 100)}%` } }) : null)),
+      line && line.value <= top ? h('div', { class: 'cols-line', style: { bottom: `${(line.value / top) * 100}%` } }, h('span', {}, line.label)) : null),
+    h('div', { class: 'cols-x', 'aria-hidden': 'true' }, items.map((it, i) => h('span', { class: it.now ? 'now' : '' }, i % every === 0 || it.now ? it.label : ''))));
+}
+
+function stepper(label, prev, next) {
+  return h('div', { class: 'stepper' }, iconBtn('left', 'Trước', prev), h('strong', {}, label), iconBtn('right', 'Sau', next));
+}
+function periodPicker(kind) {
+  const go = (y, m) => { if (y < 2000 || y > 2100) return; ui.y = y; ui.m = m; saveUi(); render(); };
+  return h('div', { class: 'period' }, stepper(String(ui.y), () => go(ui.y - 1, ui.m), () => go(ui.y + 1, ui.m)),
+    kind === 'month' && h('div', { class: 'months', role: 'group', 'aria-label': 'Chọn tháng' }, Array.from({ length: 12 }, (_, i) =>
+      h('button', { type: 'button', 'aria-pressed': String(ui.m === i + 1), class: today().y === ui.y && today().m === i + 1 ? 'now' : '', onclick: () => go(ui.y, i + 1) }, `T${i + 1}`))));
+}
+
+/* ---------- Số liệu dùng chung giữa các trang ---------- */
+const EXPENSE_CATS = [['rental', 'Rental'], ['family', 'Family'], ['food', 'Food'], ['commute', 'Commute'], ['essentials', 'Essentials'], ['unexpected', 'Unexpected'], ['self', 'Self-indulgence']];
+const expenseLimit = () => peek('settings')?.expenseLimit ?? 11000000;
+const spentOf = (y, m) => sum(Object.values(peek(`expense/${y}-${m}`)?.days || {}).flatMap((d) => Object.values(d)));
+/* Để dành: số tự gõ, nếu không có thì thu - chi, chưa nhập thu thì null */
+const savedOf = (y, m) => { const e = peek(`expense/${y}-${m}`); return !e ? null : e.saved != null ? e.saved : e.income != null ? e.income - spentOf(y, m) : null; };
+const goalPct = (g) => (g.steps?.length ? pct(g.steps.filter((s) => s.done).length, g.steps.length) : g.manual || 0);
+const studyMin = (y, m, d) => sum((peek(`study/${y}`)?.logs || []).filter((l) => l.m === m && (d == null || l.d === d)).map((l) => l.min));
+const hours = (min) => { const a = Math.round(min || 0); return a < 60 ? `${a} phút` : `${Math.floor(a / 60)}h${a % 60 ? pad(a % 60) : ''}`; };
+/* % thói quen: chỉ tính ngày đã qua, từ ngày 1 của tháng bắt đầu thói quen. m = null: cả năm. null = chưa có gì để tính */
+function habitPct(y, m = null, habitId = null) {
+  const doc = peek(`habit/${y}`);
+  let hit = 0, all = 0;
+  for (const hb of doc?.habits || []) {
+    if (habitId && hb.id !== habitId) continue;
+    const ticks = Object.keys(doc.log?.[hb.id] || {}).map((k) => k.split('-').map(Number));
+    const start = Math.min(hb.from || 1, ...ticks.map((t) => t[0]));
+    for (let mm = m || 1; mm <= (m || 12); mm++) {
+      if (mm < start) continue;
+      for (let d = 1; d <= daysIn(y, mm) && !isFuture(y, mm, d); d++) all++;
+    }
+    hit += ticks.filter((t) => (!m || t[0] === m) && !isFuture(y, t[0], t[1])).length;
+  }
+  return all ? Math.round((hit / all) * 100) : null;
+}
+
+/* ---------- Điều hướng ---------- */
+const PAGES = {};                       // PAGES.habit = () => [node, node...]
+const ui = { ...today(), ...JSON.parse(localStorage.getItem('planner-ui') || '{}') };
+const saveUi = () => localStorage.setItem('planner-ui', JSON.stringify({ y: ui.y, m: ui.m }));
+const section = () => { const s = location.hash.replace(/^#\/?/, ''); return SECTIONS[s] ? s : 'home'; };
+const goto = (sec, y, m) => { if (y) ui.y = y; if (m) ui.m = m; saveUi(); if (section() === sec) render(); else location.hash = `#/${sec}`; };
+
+let drawn = null;
+let drawnDay = '';
+function render() {
+  const sec = section();
+  const page = document.getElementById('page');
+  const same = drawn === sec;
+  const scrolls = same ? [...page.querySelectorAll('[data-scroll]')].map((e) => [e.dataset.scroll, e.scrollLeft, e.scrollTop]) : [];
+  const y = same ? scrollY : 0;
+  document.body.style.setProperty('--h', hueOf(sec));
+  document.body.dataset.section = sec;
+  if (!same) document.getElementById('scene').replaceChildren(...scatter(SECTION_ART[sec]));
+  page.classList.toggle('enter', !same);
+  document.title = sec === 'home' ? 'My Planner' : `${SECTIONS[sec][0]} | My Planner`;
+  document.getElementById('nav').replaceChildren(
+    h('div', { class: 'index' }, Object.keys(SECTIONS).map((id) => h('a', { href: `#/${id}`, style: { '--h': hueOf(id) }, 'aria-current': id === sec ? 'page' : null }, h('span', { class: 'tile' }, art(SECTION_ART[id][0], 'mini')), SECTIONS[id][0]))),
+    h('div', { id: 'savestate', title: dataDir && `Dữ liệu nằm ở ${dataDir}` }));
+  let body;
+  try { body = PAGES[sec](); } catch (e) { console.error(e); body = h('p', { class: 'empty' }, `Trang này bị lỗi: ${e.message}`); }
+  const head = sec === 'home' ? null : h('header', { class: 'pagehead' },
+    h('div', {}, h('h1', {}, SECTIONS[sec][0]), SECTIONS[sec][2] && periodPicker(SECTIONS[sec][2])),
+    h('button', { type: 'button', class: 'emblem', 'aria-label': 'Đổi màu của trang này', title: 'Đổi màu', onclick: () => pickColour(sec) }, h('span', { class: 'tile' }, art(SECTION_ART[sec][0]))));
+  page.replaceChildren(...[head, body].flat(9).filter((x) => x != null && x !== false));
+  growAll(page);
+  scrolls.forEach(([k, l, t]) => { const e = page.querySelector(`[data-scroll="${k}"]`); if (e) { e.scrollLeft = l; e.scrollTop = t; } });
+  // Màn hình hẹp: mục lục là dải ngang, kéo tab đang mở vào tầm nhìn
+  const strip = document.querySelector('.index'), cur = strip.querySelector('[aria-current]');
+  strip.scrollLeft = cur.offsetLeft - strip.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2;
+  scrollTo(0, y);
+  drawn = sec;
+  drawnDay = JSON.stringify(today());
+  showSaveState();
+}
+
+function wireTips() {
+  // Viền sáng của thẻ kính đi theo con trỏ
+  addEventListener('pointermove', (e) => {
+    const c = e.target.closest?.('.card, .home-panel, .quest-tile');
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty('--mx', `${e.clientX - r.left}px`); c.style.setProperty('--my', `${e.clientY - r.top}px`);
+  }, { passive: true });
+  const tip = document.getElementById('tip');
+  const show = (e) => {
+    const t = e.target.closest?.('[data-tip]');
+    if (!t) { tip.hidden = true; return; }
+    tip.textContent = t.dataset.tip; tip.hidden = false;
+    const r = t.getBoundingClientRect(), b = tip.getBoundingClientRect();
+    tip.style.left = `${clamp(r.left + r.width / 2 - b.width / 2, 6, innerWidth - b.width - 6)}px`;
+    tip.style.top = `${r.top - b.height - 8 < 4 ? r.bottom + 8 : r.top - b.height - 8}px`;
+  };
+  addEventListener('mouseover', show); addEventListener('focusin', show);
+  addEventListener('scroll', () => { tip.hidden = true; }, true);
+}
+
+async function load() {
+  const s = await (await fetch('/api/state')).json();
+  const changed = s.rev !== rev;
+  db = s.data; rev = s.rev; dataDir = s.dir;
+  return changed;
+}
+async function boot() {
+  try { await load(); } catch (e) {
+    document.getElementById('page').replaceChildren(h('p', { class: 'empty' }, 'Không đọc được dữ liệu. Mở start-planner.bat rồi tải lại trang này.'));
+    return;
+  }
+  wireTips();
+  addEventListener('hashchange', () => { document.querySelectorAll('dialog').forEach((d) => d.close()); render(); });
+  // Quay lại tab: lấy dữ liệu mới nếu đã sửa ở tab khác, hoặc sang ngày mới
+  document.addEventListener('visibilitychange', async () => {
+    const busy = () => dirty.size || saving || document.querySelector('dialog[open]') || document.activeElement?.matches('input, textarea, select');
+    if (document.hidden || busy()) return;
+    try {
+      const s = await (await fetch('/api/state')).json();
+      if (busy()) return;
+      const changed = s.rev !== rev;
+      if (changed) { db = s.data; rev = s.rev; }
+      if (changed || drawnDay !== JSON.stringify(today())) render();
+    } catch (e) { /* server tắt: lần lưu tới sẽ báo */ }
+  });
+  render();
+}
