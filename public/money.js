@@ -8,12 +8,12 @@ const Money = (() => {
   const GROUPS_ = [
     ['food', 'Ăn uống', '🍜', [
       ['an', 'Ăn ngoài', '🍜', 'cơm|phở|bún|mì|cháo|xôi|bánh mì|ăn|trưa|sáng|tối|lẩu|nướng|nhậu|bia|buffet|quán|ốc|gà rán|kfc|pizza'],
-      ['cho', 'Đi chợ, siêu thị', '🛒', 'đi chợ|chợ|siêu thị|winmart|bách hoá|bách hóa|coopmart|co.opmart|big c|aeon|lotte mart|rau|thịt|cá|trứng|gạo|trái cây|sữa'],
+      ['cho', 'Đi chợ, siêu thị', '🛒', 'đi chợ|chợ|siêu thị|winmart|bách hoá|bách hóa|coopmart|co.opmart|big c|aeon|lotte mart|gs25|circle k|familymart|ministop|rau|thịt|cá|trứng|gạo|trái cây|sữa'],
       ['cafe', 'Cà phê, trà sữa', '🧋', 'cà phê|cafe|cf|cà fê|coffee|trà sữa|trà đá|trà|highlands|phúc long|katinat|starbucks|nước mía|sinh tố'],
       ['ship', 'Đặt đồ ăn', '🛵', 'shopeefood|grabfood|befood|đặt đồ ăn|đồ ăn ship|ship đồ ăn']]],
     ['rental', 'Nhà ở', '🏠', [
       ['nha', 'Tiền nhà', '🏠', 'tiền nhà|thuê nhà|tiền trọ|phòng trọ|trọ|chung cư|phí quản lý'],
-      ['dien', 'Điện, nước, gas', '💡', 'điện|tiền nước|nước máy|gas|rác'],
+      ['dien', 'Điện, nước, gas', '💡', 'điện|evn|tiền nước|nước máy|gas|rác'],
       ['mang', 'Internet, điện thoại', '📶', 'internet|wifi|4g|5g|nạp điện thoại|nạp thẻ|cước|viettel|vina|mobi|fpt']]],
     ['commute', 'Đi lại', '🛵', [
       ['xang', 'Xăng, gửi xe', '⛽', 'xăng|gửi xe|giữ xe|đổ xăng|cầu đường|rửa xe'],
@@ -138,7 +138,11 @@ const Money = (() => {
 
   /* ---------- Đọc câu gõ nhanh: "cà phê 45k momo hôm qua" ---------- */
   const strip = (s) => s.toLowerCase().normalize('NFC');
-  function guess(text, income) {
+  const VAGUE = new Set(['sang', 'quan', 'giay', 'phat', 'mung', 'trung', 'mobi', 'nuong', 'vieng']);   // bỏ dấu là trùng tên người hoặc từ khác
+  const flat = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  /* Câu có dấu thì so có dấu. Câu không dấu (sao kê ngân hàng) thì so lại lần nữa với từ khoá bỏ dấu, chỉ nhận từ dài hơn 3 chữ */
+  const guess = (text, income) => guessIn(text, income, false) || (strip(text) === flat(strip(text)) ? guessIn(text, income, true) : null);
+  function guessIn(text, income, bare) {
     const s = ` ${strip(text)} `, words = peek('money')?.words || {};
     const own = words[strip(text).trim()];
     const all = cats();
@@ -146,7 +150,7 @@ const Money = (() => {
     let best = null, len = 0;
     for (const c of Object.values(all)) {
       if (!c.words || c.hide || all[c.group]?.hide || (c.group === 'in') !== !!income) continue;
-      for (const w of c.words) if (w && w.length > len && new RegExp(`(^|[^\\p{L}])${w.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[^\\p{L}])`, 'u').test(s)) { best = c.id; len = w.length; }
+      for (const w0 of c.words) { const w = bare ? flat(w0) : w0; if (w && w.length > len && (!bare || (w.trim().length > 3 && !VAGUE.has(w.trim()))) && new RegExp(`(^|[^\\p{L}])${w.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[^\\p{L}])`, 'u').test(s)) { best = c.id; len = w.length; } }
     }
     return best;
   }

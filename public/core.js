@@ -220,7 +220,7 @@ const HUES = { 'Hồng': 355, 'San hô': 25, 'Cam': 52, 'Vàng': 85, 'Chanh': 11
 const SECTIONS = {
   home: ['Home', 355, null], month: ['New Month Things', 355, 'month'], schedule: ['Lịch theo giờ', 355, null], overview: ['Yearly Overview', 355, 'year'],
   diary: ['Nhật ký', 75, 'month'],
-  goals: ['Yearly Goals', 40, 'year'], vision: ['Vision Board', 40, 'year'], quest: ['Side Quest of the Year', 40, 'year'], top: ['Top of the Year', 40, 'year'], review: ['Review', 40, null],
+  goals: ['Yearly Goals', 40, 'year'], vision: ['Vision Board', 40, 'year'], quest: ['Side Quest of the Year', 40, 'year'], top: ['Top of the Year', 40, 'year'], review: ['Review', 40, null], wrap: ['Nhìn lại năm', 40, 'year'],
   habit: ['Habit Tracker', 230, 'month'], study: ['Study Time Tracker', 230, 'month'], walk: ['Jogging', 230, 'month'], syllabus: ['Syllabus Adjustment', 230, null], content: ['Content', 230, null],
   expense: ['Sổ thu chi', 155, 'month'], budget: ['Ngân sách và hoá đơn', 155, 'month'], wallet: ['Ví và vay nợ', 155, null], advice: ['Cố vấn tiền bạc', 155, 'month'], finance: ['Financial Goals', 155, 'year'],
   luan: ['Luận giải Đông Tây', 300, null], natal: ['Bản đồ sao', 300, null], almanac: ['Lịch Hoàng Đạo', 300, 'month'], tuvi: ['Lá số Tử Vi', 300, null], tutru: ['Tứ Trụ Bát Tự', 300, null], tarot: ['Tarot', 300, 'month'],
@@ -229,7 +229,7 @@ const SECTIONS = {
 const GROUPS = [
   { id: 'today', name: 'Hôm nay', art: 'house-line', pages: [['home', 'Tổng quan'], ['month', 'Tháng'], ['schedule', 'Lịch'], ['overview', 'Năm']] },
   { id: 'diary', name: 'Nhật ký', art: 'notebook', pages: [['diary', 'Nhật ký']] },
-  { id: 'goal', name: 'Mục tiêu', art: 'target', pages: [['goals', 'Goals'], ['vision', 'Vision'], ['quest', 'Side Quest'], ['top', 'Top'], ['review', 'Review']] },
+  { id: 'goal', name: 'Mục tiêu', art: 'target', pages: [['goals', 'Goals'], ['vision', 'Vision'], ['quest', 'Side Quest'], ['top', 'Top'], ['review', 'Review'], ['wrap', 'Cả năm']] },
   { id: 'train', name: 'Rèn luyện', art: 'check-circle', pages: [['habit', 'Habit'], ['study', 'Study'], ['walk', 'Jogging'], ['syllabus', 'Syllabus'], ['content', 'Content']] },
   { id: 'money', name: 'Tiền', art: 'wallet', pages: [['expense', 'Thu chi'], ['budget', 'Ngân sách'], ['wallet', 'Ví, nợ'], ['finance', 'Mục tiêu'], ['advice', 'Cố vấn']] },
   { id: 'fate', name: 'Vận mệnh', art: 'yin-yang', pages: [['luan', 'Luận giải'], ['almanac', 'Hoàng đạo'], ['natal', 'Bản đồ sao'], ['tuvi', 'Tử vi'], ['tutru', 'Tứ trụ'], ['tarot', 'Tarot']] },
@@ -430,11 +430,13 @@ function render() {
   document.title = sec === 'home' ? 'My Planner' : `${SECTIONS[sec][0]} | My Planner`;
   const group = groupOf(sec);
   group.last = sec;
+  if (!same) Find.visit(sec);
   // Bấm nhóm khác thì về trang xem gần nhất của nhóm đó, bấm nhóm đang mở thì về trang đầu
   document.getElementById('nav').replaceChildren(...[
-    wifi ? h('button', { type: 'button', class: 'phone-btn', onclick: phoneDialog }, art('device-mobile-camera', 'mini'), 'Điện thoại') : null,
+    h('div', { class: 'nav-left' }, wifi ? h('button', { type: 'button', class: 'phone-btn', onclick: phoneDialog }, art('device-mobile-camera', 'mini'), h('span', {}, 'Điện thoại')) : null, h('div', { id: 'savestate', title: dataDir && `Dữ liệu nằm ở ${dataDir}` })),
     h('div', { class: 'tabs' }, GROUPS.map((g) => h('a', { href: `#/${(g !== group && g.last) || g.pages[0][0]}`, style: { '--h': hueOf(g.pages[0][0]) }, 'aria-current': g === group ? 'true' : null }, g === group ? h('i', { class: 'pill tabpill' }) : null, art(g.art, 'mini'), h('span', {}, g.name)))),
-    h('div', { id: 'savestate', title: dataDir && `Dữ liệu nằm ở ${dataDir}` })].filter(Boolean));
+    Find.bar()].filter(Boolean));
+  if (!document.querySelector('.fab')) document.body.append(Find.fab());
   let body;
   try { body = PAGES[sec](); } catch (e) { console.error(e); body = h('p', { class: 'empty' }, `Trang này bị lỗi: ${e.message}`); }
   const head = h('header', { class: 'pagehead' },

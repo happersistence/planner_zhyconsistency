@@ -190,5 +190,5 @@ const Todos = (() => {
     const d = dialog('Việc lặp lại', xs.length ? h('ul', { class: 'm-bills' }, xs.map(([r, q]) => h('li', { class: q ? '' : 'paid' }, h('button', { type: 'button', class: 'm-row', onclick: () => { d.close(); const p = q || read(r.from), now = of(p.y, p.m, p.d).find((v) => v.rep === r.id) || { id: `${r.id}@${day(p)}`, text: r.text, rep: r.id, ...extra(r), virt: true }; edit(p, { ...now, text: r.text }); } }, h('span', { class: 'm-what' }, h('b', {}, r.text), h('small', {}, `${say(r)}. ${q ? `Lần tới ${q.d}/${q.m}` : 'Đã kết thúc'}`))), iconBtn('trash', `Xoá chuỗi ${r.text}`, () => { d.close(); run(() => stop(r, r.from, null), 'Đã xoá cả chuỗi'); }))))
       : h('p', { class: 'muted' }, 'Chưa có việc nào lặp lại. Bấm vào dấu ⠿ trước một việc để đặt.'), h('footer', {}, btn('Đóng', () => d.close())));
   }
-  return { of, put, tick, plan, clock, SPAN, calOf, apart, badge, grip, edit, move, listAll, rules, skipOf };
+  return { of, put, run, place, tick, plan, clock, SPAN, calOf, apart, badge, grip, edit, move, listAll, rules, skipOf };
 })();

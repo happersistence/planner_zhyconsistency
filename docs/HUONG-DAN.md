@@ -2,6 +2,9 @@
 
 [Về trang chính](../README.md)
 
+- [Năm phút đầu](#năm-phút-đầu)
+- [Tìm kiếm và ghi nhanh](#tìm-kiếm-và-ghi-nhanh)
+- [Gợi ý và nhắc nhở](#gợi-ý-và-nhắc-nhở)
 - [Những điều chung](#những-điều-chung)
 - [Hôm nay](#hôm-nay)
 - [Nhật ký](#nhật-ký)
@@ -9,20 +12,106 @@
 - [Rèn luyện](#rèn-luyện)
 - [Tiền](#tiền)
 - [Vận mệnh](#vận-mệnh)
+- [Tuỳ biến](#tuỳ-biến)
 - [Đổi giao diện](#đổi-giao-diện)
 - [Mở trên điện thoại](#mở-trên-điện-thoại)
+- [Google Calendar](#google-calendar)
 - [Sao lưu và chuyển máy](#sao-lưu-và-chuyển-máy)
 - [Xử lý lỗi](#xử-lý-lỗi)
 
+## Năm phút đầu
+
+1. Bấm `Ctrl+K`, gõ một việc của ngày mai, ví dụ `mai 9h họp nhóm`, rồi Enter.
+2. Vào **Rèn luyện → Habit**, thêm hai hoặc ba thói quen.
+3. Vào **Tiền → Thu chi**, bấm **Chỉnh số tiền** để nhập số đang có, rồi **Đặt hạn mức**.
+4. Bấm hình chuông ở góc phải trên, bật **Thông báo của máy**.
+5. Muốn dùng phần Vận mệnh thì nhập ngày giờ sinh ở **Luận giải**.
+
+Sau đó mỗi ngày chỉ cần mở **Tổng quan**.
+
+## Tìm kiếm và ghi nhanh
+
+![Ô ghi nhanh](anh/ghi-nhanh.webp)
+
+Mở bằng `Ctrl+K`, phím `/`, nút **Tìm** ở góc phải trên, hoặc nút tròn dấu cộng trên điện thoại.
+
+**Ghi nhanh.** Gõ một câu, xem planner hiểu thế nào ở dòng đầu, rồi Enter để ghi.
+
+| Loại | Ví dụ |
+|---|---|
+| Việc | `mai 9h họp nhóm`, `họp 9h30-11h thứ 6`, `nộp thuế 15/1`, `3 ngày nữa trả sách` |
+| Việc lặp | `mỗi ngày uống thuốc 8h tối`, `mỗi thứ 2, 4, 6 lúc 6h sáng chạy bộ`, `mỗi tháng đóng tiền nhà` |
+| Tiền | `cà phê 45k momo`, `lương 15tr ck` |
+| Giờ học | `học IELTS 45 phút`, `hôm qua học toán 2 tiếng` |
+| Jogging | `chạy 3,5km` |
+| Lịch năm | `sinh nhật Lan 15/3` |
+| Nhật ký | `nk: hôm nay vui quá` |
+| Mục tiêu | `mục tiêu: chạy 21km` |
+
+- Hiểu sai loại thì bấm loại đúng bên dưới, hoặc nhấn `Tab` để đổi.
+- Giờ từ 1 đến 5 không ghi buổi được hiểu là buổi chiều. Muốn 3 giờ sáng thì gõ `3h sáng`.
+- Ghi nhầm thì bấm **Hoàn tác** ở dòng thông báo.
+
+**Tìm.** Kết quả gồm trang, lệnh, việc, bài nhật ký và bình luận, khoản tiền, hoá đơn, mục tiêu, Side Quest, Top, môn học và review. Gõ không dấu cũng được. Chọn một thói quen trong kết quả là đánh dấu xong cho hôm nay.
+
+**Phím tắt** (khi không gõ trong ô nào)
+
+| Phím | Việc |
+|---|---|
+| `Ctrl+K`, `/` | Tìm kiếm |
+| `N` | Ghi nhanh |
+| `1` đến `6` | Mở nhóm trên menu |
+| `[`, `]` | Trang trước, trang sau trong nhóm |
+| `D` | Đổi sáng, tối |
+| `?` | Xem bảng phím tắt |
+
+## Gợi ý và nhắc nhở
+
+### Gợi ý hôm nay
+
+Các thẻ ở đầu trang Tổng quan được tính từ dữ liệu của bạn, ngay trên máy:
+
+| Gợi ý | Khi nào hiện |
+|---|---|
+| Việc chưa xong | Còn việc sót trong 7 ngày qua. Bấm một nút để dời hết sang hôm nay |
+| Sắp tới giờ | Có việc hoặc sự kiện Google trong 3 giờ tới |
+| Xếp giờ giúp | Hôm nay có từ 3 việc chưa có giờ |
+| Giữ chuỗi | Sau 17 giờ, thói quen đã liền 3 ngày trở lên mà hôm nay chưa làm |
+| Chi bất thường | Vượt mức ngày, hoặc một nhóm chi cao hơn hẳn 3 tháng trước |
+| Đặt hoá đơn, đặt lặp lại | Planner thấy bạn ghi cùng một khoản mỗi tháng, hoặc cùng một việc mỗi tuần |
+| Tâm trạng | Ít nhất 16 ngày có ghi tâm trạng, và có thói quen đi cùng những ngày vui hơn |
+| Kỷ niệm, sinh nhật, hạn mục tiêu | Sắp tới, hoặc ngày này năm ngoái có bài nhật ký |
+
+Bấm ✕ để ẩn một gợi ý trong 7 ngày. Tắt cả khung trong hộp **Nhắc nhở**.
+
+### Xếp giờ giúp
+
+Bấm **Xếp giờ giúp** ở thẻ gợi ý hoặc đầu trang Lịch. Planner tìm chỗ trống, tránh việc đã có giờ và sự kiện Google, chừa 10 phút giữa hai việc. Chỉnh khoảng giờ và độ dài từng việc, ưng rồi mới bấm **Xếp vào lịch**.
+
+### Nhắc nhở
+
+Bấm hình chuông ở góc phải trên. Trên điện thoại, mở nút dấu cộng rồi chọn **Cài đặt nhắc nhở**.
+
+| Loại | Mặc định |
+|---|---|
+| Việc có giờ, lịch Google | Trước 10 phút |
+| Hoá đơn đến hạn hôm nay, ngày mai hoặc đã trễ | 9:00 |
+| Thói quen còn sót | 20:30 |
+| Nhật ký chưa viết | Tắt |
+
+- Lời nhắc hiện trong trang. Bấm **Bật thông báo của máy** để thấy cả khi đang làm việc khác.
+- **Planner chỉ nhắc khi có một tab đang mở.** Có thể thu nhỏ hoặc để tab phía sau. Đóng tab thì không có lời nhắc.
+- Trên điện thoại chỉ có lời nhắc trong trang, vì trình duyệt không cho địa chỉ Wi-Fi dùng thông báo của máy.
+
 ## Những điều chung
 
-- **Tự lưu.** Gõ xong khoảng nửa giây là lưu. Góc phải trên máy tính hiện **Đã lưu**. Thấy dòng đỏ "Chưa lưu được" thì mở lại `start-planner.bat` và đừng đóng tab, planner sẽ lưu tiếp.
+- **Tự lưu.** Gõ xong khoảng nửa giây là lưu. Góc trái trên máy tính hiện **Đã lưu**. Thấy dòng đỏ "Chưa lưu được" thì mở lại `start-planner.bat` và đừng đóng tab, planner sẽ lưu tiếp.
 - **Hoàn tác.** Sau khi xoá, dòng thông báo có nút **Hoàn tác** trong 7 giây. Riêng **Dọn ảnh và file thừa** xoá hẳn, không hoàn tác được.
 - **Đổi tháng, năm.** Dùng hai mũi tên cạnh tên trang.
 
 ## Hôm nay
 
-- **Tổng quan** gom việc cần làm, thói quen, giờ học, nhật ký, vận hạn và lá tarot của ngày.
+- **Tổng quan** gom gợi ý, việc cần làm, thói quen, giờ học, nhật ký, vận hạn và lá tarot của ngày.
 - **Tháng** là lịch có to-do và nhật ký trong từng ô. Bấm một ngày để mở rộng.
   - **Dời việc:** kéo dấu ⠿ trước việc sang ngày khác, hoặc lên xuống để đổi thứ tự. Dời xa hơn thì bấm ⠿ rồi chọn ngày.
   - **Lặp lại:** bấm ⠿, chọn mỗi ngày, cách ngày, thứ 2 tới thứ 6, các thứ trong tuần, hằng tháng, hằng năm hoặc **Tuỳ chỉnh** (mỗi N ngày, tuần, tháng, năm). Đặt được ngày kết thúc hoặc số lần.
@@ -56,6 +145,16 @@ Mỗi bài có thể bình luận và thả cảm xúc. Nút hình thùng rác t
 - **Top:** bảng xếp hạng của năm, có sẵn Top Songs, Top Movies, Top Videos. Gõ tên rồi Enter để thêm nhanh, bấm vào mục để thêm ảnh bìa, link, ghi chú, đổi hạng hoặc xoá. Thêm khung khác trong nút **Tuỳ biến**.
 - **Review:** chọn **Ngày**, **Tuần**, **Tháng** hoặc **Năm**. Số liệu về việc, thói quen, giờ học, tiền và tâm trạng được gom sẵn, bạn chỉ viết phần cảm nhận. Review lớn hiện lại các review nhỏ bên trong.
 
+### Nhìn lại cả năm
+
+![Nhìn lại năm](anh/nhin-lai-nam.webp)
+
+Trang **Cả năm** tự gom tâm trạng, nhật ký, thói quen, việc đã xong, giờ học, jogging, tiền, mục tiêu và Top. Không cần nhập gì thêm.
+
+- **Phát** chạy từng thẻ như story. Giữ chuột hoặc ngón tay để dừng, phím mũi tên để đi tới lui.
+- **Tạo ảnh** ra một ảnh dọc 1080 × 1920 để tải về.
+- Số tiền **ẩn sẵn**, và khi ẩn thì thẻ tiền không có trong ảnh. Bấm **Hiện số tiền** nếu muốn.
+
 ## Rèn luyện
 
 - **Habit:** đánh dấu thói quen mỗi ngày, xem tỷ lệ theo tháng và năm. Chỉ tính những ngày đã qua.
@@ -78,6 +177,20 @@ Gõ như nhắn tin rồi bấm **Ghi**:
 | `ăn trưa 5 chục` | Chi 50.000 đ |
 
 Số tiền nhận `k`, `nghìn`, `tr`, `triệu`, `củ`, `rưỡi`. Ngày nhận `hôm nay`, `hôm qua`, `hôm kia` hoặc `20/12`. Cần điền kỹ hơn thì dùng **Nhập chi tiết**.
+
+### Nhập sao kê ngân hàng
+
+![Nhập sao kê](anh/sao-ke.webp)
+
+1. Tải sao kê dạng **Excel (.xlsx)** hoặc **CSV** từ trang web hay app ngân hàng, ví điện tử.
+2. Ở **Thu chi**, bấm **Nhập sao kê** rồi thả file vào.
+3. Xem lại từng khoản. Ô mục có viền màu là planner chưa chắc. Đổi mục một khoản thì các khoản cùng nội dung đổi theo, và lần sau planner nhớ.
+4. Chọn ví, bấm **Ghi**. Cả đợt nhập hoàn tác được bằng một nút.
+
+- Khoản đã có trong sổ (cùng ngày, cùng số tiền, cùng chiều) tự bỏ chọn, nên nhập lại file cũ không bị trùng.
+- Nhận sai cột thì mở **Cột của file** để chọn lại.
+- Chưa đọc được PDF và Excel đời cũ `.xls`. File `.xls` thì mở bằng Excel, lưu lại thành `.xlsx`.
+- Số tiền trong ví là số bạn đã chỉnh cộng trừ các khoản. Nhập sao kê cũ xong, bấm **Chỉnh số tiền** để khớp lại số dư.
 
 ### Chỉnh số tiền đang có
 
@@ -229,6 +342,7 @@ planner-data/
 └── wifi.json        mã PIN và thiết bị đã đăng nhập
 ```
 
+- **Sao lưu nhanh:** bấm `Ctrl+K`, chọn **Tải bản sao lưu**. File này không gồm ảnh. Muốn dùng lại thì đổi tên thành `planner.json` và làm như mục **Lấy lại bản cũ**.
 - **Sao lưu đầy đủ:** chép cả thư mục `planner-data` sang USB hoặc ổ đám mây.
 - **Chuyển máy:** đóng planner ở máy mới, chép `planner-data` vào thư mục người dùng của máy đó, rồi mở lại. Cách này thay toàn bộ dữ liệu đang có ở máy mới.
 - **Lấy lại bản cũ:** đóng planner, đổi tên `planner.json` để giữ lại, chép một file trong `backups` vào `planner-data` và đặt tên là `planner.json`.
@@ -245,6 +359,9 @@ planner-data/
 | "Cổng 4321 đang bị chương trình khác dùng" | Trùng cổng | Chạy `set PORT=5000` rồi `node server.js --open` trong cùng cửa sổ lệnh |
 | "Chưa lưu được" | Server đã tắt | Giữ nguyên tab, mở lại `start-planner.bat` |
 | "Không đọc được ... planner.json" | File dữ liệu hỏng | Làm theo mục **Lấy lại bản cũ** ở trên |
+| Không thấy lời nhắc | Không có tab planner nào mở, hoặc trình duyệt chặn thông báo | Giữ một tab mở. Bấm hình chuông, xem dòng đầu tiên trong hộp |
+| Có thẻ nhắc nhưng không có tiếng | Trình duyệt chặn tiếng tới khi bạn bấm vào trang | Bấm một lần vào trang sau khi mở |
+| Sao kê không nhận ra giao dịch | File có cột lạ | Mở **Cột của file**, chọn cột Ngày và Số tiền |
 | Điện thoại không vào được | Khác Wi-Fi hoặc tường lửa chặn | Kiểm tra Wi-Fi, cho phép Node.js ở mạng Riêng tư |
 | "Nhập sai nhiều lần" | Sai PIN 5 lần | Chờ hết thời gian ghi trên màn hình. Mã đúng nằm ở nút **Điện thoại** trên máy tính |
 | `git pull` báo "not a git repository" | Đang đứng sai thư mục | `cd /d` vào thư mục `planner_zhyconsistency` trước |

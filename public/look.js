@@ -201,7 +201,7 @@ const Look = (() => {
   const parts = {};
   let lastMix = null;
   for (const q of ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)']) matchMedia(q).addEventListener('change', () => { if (!drawn) return; apply(section()); document.querySelector('.flip')?.replaceWith(flipBtn()); });
-  return { apply, open, flipBtn };
+  return { apply, open, flip, flipBtn };
 })();
 
 async function uploadLottie(file) {

@@ -133,7 +133,7 @@ const MoneyPages = (() => {
     const bills = Money.billsOf(y, m).filter((b) => !b.paid && b.gap <= Custom.num('billDays'));
     return h('div', { class: 'stack' }, quickAdd(), Advice.strip(), overview(y, m),
       bills.length ? h('a', { class: 'm-alert', href: '#/budget' }, `🔔 ${bills.length} hoá đơn sắp tới hạn hoặc quá hạn: ${bills.map((b) => b.name).join(', ')}`, icon('right')) : null,
-      tips(y, m), h('div', { class: 'row' }, h('a', { class: 'btn small', href: '#/advice' }, 'Xem cố vấn tiền bạc', icon('right'))),
+      tips(y, m), h('div', { class: 'row' }, h('a', { class: 'btn small', href: '#/advice' }, 'Xem cố vấn tiền bạc', icon('right')), btn('Nhập sao kê', Import.open, { ico: 'upload', kind: 'small' })),
       h('div', { class: 'pick m-view', role: 'group', 'aria-label': 'Cách xem' }, [['list', 'Danh sách'], ['report', 'Báo cáo'], ['table', 'Bảng tháng']].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(view === v), onclick: () => { view = v; render(); } }, l))),
       view === 'list' ? listView(y, m) : view === 'report' ? reportView(y, m) : PAGES.expenseTable());
   };
@@ -305,5 +305,5 @@ const MoneyPages = (() => {
         h('p', { class: 'muted' }, left <= 0 ? '🎉 Đã đủ!' : months ? `Cần để dành ${money(Math.ceil(left / months / 1e4) * 1e4)} mỗi tháng, tới ${p.due.split('-').reverse().join('/')}.` : `Còn ${money(left)} nữa.`), put); };
     return h('section', { class: 'stack' }, h('header', { class: 'm-head' }, h('h2', {}, 'Hũ tiết kiệm'), btn('Thêm hũ', () => potDialog(), { ico: 'plus', kind: 'primary' })), xs.length ? h('div', { class: 'm-wallets m-pots' }, xs.map(card)) : h('p', { class: 'empty' }, 'Tạo hũ cho Tết, du lịch hay quỹ dự phòng. Planner tính mỗi tháng cần để dành bao nhiêu.'));
   }
-  return { pots, quickAdd, limitDialog };
+  return { pots, quickAdd, limitDialog, txDialog };
 })();

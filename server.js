@@ -8,6 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { exec } = require('child_process');
 const gcalOf = require('./gcal');
 
@@ -112,14 +113,24 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+/* Chữ thì nén gzip một lần rồi giữ lại; file chưa đổi thì chỉ trả 304. Điện thoại qua Wi-Fi mở nhanh hơn nhiều */
+const zipped = new Map();
 function sendFile(res, root, rel, cache) {
   const file = path.normalize(path.join(root, rel));
   const type = MIME[path.extname(file).toLowerCase()];
   if (!file.startsWith(root + path.sep) || !type) return json(res, 404, { error: 'not found' });
   fs.readFile(file, (err, buf) => {
     if (err) return json(res, 404, { error: 'not found' });
-    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
-    res.end(buf);
+    const head = { 'Content-Type': type, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' }, ask = res.req.headers;
+    if (cache !== 'no-cache') { res.writeHead(200, head); return res.end(buf); }
+    const tag = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 20);
+    head.ETag = `"${tag}"`; head.Vary = 'Accept-Encoding';
+    if (ask['if-none-match'] === head.ETag) { res.writeHead(304, head); return res.end(); }
+    if (!/^(text|application|image\/svg)/.test(type) || buf.length < 1024 || !/\bgzip\b/.test(ask['accept-encoding'] || '')) { res.writeHead(200, head); return res.end(buf); }
+    let z = zipped.get(file);
+    if (z?.tag !== tag) { z = { tag, buf: zlib.gzipSync(buf) }; zipped.set(file, z); }
+    res.writeHead(200, { ...head, 'Content-Encoding': 'gzip' });
+    res.end(z.buf);
   });
 }
 

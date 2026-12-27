@@ -75,6 +75,7 @@
       if (runs.at(-1)?.className !== kind) runs.push(h('div', { class: kind }));
       runs.at(-1).append(node);
     }
-    return runs.length ? runs : h('p', { class: 'empty' }, 'Bạn đã bỏ hết các khung. Bấm Tuỳ biến để lấy lại.');
+    const tips = Smart.panel();
+    return runs.length ? [tips, runs] : h('p', { class: 'empty' }, 'Bạn đã bỏ hết các khung. Bấm Tuỳ biến để lấy lại.');
   };
 }

@@ -4,6 +4,7 @@
 
 - [Tổng quan](#tổng-quan)
 - [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+- [Phần tự hiểu và gợi ý](#phần-tự-hiểu-và-gợi-ý)
 - [Dữ liệu](#dữ-liệu)
 - [API](#api)
 - [Lưu và gộp thay đổi](#lưu-và-gộp-thay-đổi)
@@ -43,6 +44,10 @@ public/
 ├── core.js            hàm tạo giao diện, dữ liệu, điều hướng, hộp thoại
 ├── gcal.js            sự kiện Google cho trang Lịch, Tổng quan; hộp nối lịch
 ├── todos.js           việc theo ngày: dời, lặp lại. Đọc việc bằng `Todos.of(y, m, d)`
+├── smart.js           đọc câu gõ tự nhiên, gợi ý hôm nay, xếp giờ giúp
+├── find.js            ô tìm kiếm và ghi nhanh, phím tắt
+├── remind.js          nhắc nhở và hộp cài đặt
+├── import.js          đọc sao kê CSV, XLSX
 ├── custom.js          tuỳ biến: danh sách sửa được, mốc số, menu
 ├── look.js            hộp Giao diện, dọn file
 ├── fit.js             tự canh ảnh vào khung, hộp Chỉnh khung
@@ -62,13 +67,27 @@ public/
 
 Các file trong `public` dùng chung phạm vi toàn cục, nên thứ tự trong `index.html` quan trọng.
 
+File trong `public` được gửi kèm `ETag` và nén gzip. File chưa đổi thì server chỉ trả `304`, nên mở lại trên điện thoại nhanh hơn.
+
+## Phần tự hiểu và gợi ý
+
+Tất cả là luật viết tay chạy trong trình duyệt, không gọi dịch vụ AI nào.
+
+**Đọc câu.** `Smart.read(câu, loại?)` tách dần lặp lại, ngày, thời lượng và giờ khỏi câu, phần còn lại là tên việc. Kết quả có `kind`, `text`, `p` (ngày), `at`, `len` (phút), `rep` và `can` (các loại đổi được). Số tiền do `Money.parse` đọc. `Smart.keep(kết quả)` ghi vào dữ liệu kèm hoàn tác. Thứ tự chọn loại: chữ mở đầu (`nk:`, `mục tiêu:`), quãng đường, số tiền, thời gian học, dịp kỷ niệm, rồi mới tới việc. Câu có ngày sắp tới hoặc có giờ thì luôn là việc, kể cả khi có số tiền.
+
+**Gợi ý.** `Smart.brief()` trả danh sách `{id, w, ico, title, text, acts}`, `w` càng lớn càng đứng trước. Thêm gợi ý mới bằng một dòng `add(...)`. `id` phải ổn định vì `settings.snoozed` ghi theo nó.
+
+**Nhắc nhở.** `Remind.due(ngày, phút)` trả những gì tới giờ, `Remind.tick()` chạy mỗi 20 giây. Khoá đã nhắc nằm trong `localStorage`, nên mở nhiều tab vẫn chỉ nhắc một lần.
+
+**Sao kê.** `Import.xlsx` tự mở file zip bằng `DecompressionStream`. `Import.guessCols` tìm dòng tiêu đề trong 40 dòng đầu, không có thì đoán từ nội dung các cột. Trùng được xét theo ngày, chiều và số tiền, tính cả số lần xuất hiện.
+
 ## Dữ liệu
 
 `planner.json` là một đối tượng, mỗi khoá là một **mục** được lưu độc lập:
 
 | Khoá | Nội dung |
 |---|---|
-| `settings` | Giao diện chung (`look`), giao diện từng trang (`looks`), trong đó `dark` là off, on hoặc auto, `tone` là độ đậm nền, `wall: {k: 'mix', c, a, s}` là nền tự pha, màu, sticker, ảnh, font, cảm xúc tự tạo (`moods`), danh sách đã sửa (`custom`), mốc số (`nums`), gợi ý đã ẩn (`hidden`), hạn mức chung (`expenseLimit`) và riêng từng tháng (`limits`) |
+| `settings` | Giao diện chung (`look`), giao diện từng trang (`looks`), trong đó `dark` là off, on hoặc auto, `tone` là độ đậm nền, `wall: {k: 'mix', c, a, s}` là nền tự pha, màu, sticker, ảnh, font, cảm xúc tự tạo (`moods`), danh sách đã sửa (`custom`), mốc số (`nums`), gợi ý tiền đã ẩn (`hidden`), gợi ý hôm nay đang ẩn (`snoozed`), nhắc nhở (`remind`), hạn mức chung (`expenseLimit`) và riêng từng tháng (`limits`) |
 | `profile` | Tên, ngày giờ sinh, nơi sinh, giới tính |
 | `month/Y-M` | To-do, tâm trạng và bài nhật ký theo ngày. Việc có `at`, `len` (phút) là đã xếp giờ ở trang Lịch, `cal` là mã lịch (danh sách `cals` trong Tuỳ biến). `skip` là các chuỗi lặp đã bỏ ở ngày đó |
 | `repeat` | Quy tắc lặp của to-do. Lần lặp được tính khi xem, chỉ ghi vào `month` khi bạn tick, sửa hoặc dời |

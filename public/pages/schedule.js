@@ -150,6 +150,7 @@
       btn('Thêm việc', () => Todos.edit(days.find(isNow) || cur, { text: '' }), { ico: 'plus', kind: 'primary' }));
     const toggle = (id) => { if (!muted.delete(id)) muted.add(id); localStorage.setItem(OFF, JSON.stringify([...muted])); render(); };
     return [h('div', { class: 'cal-cals', role: 'group', 'aria-label': 'Các lịch' }, Custom.list('cals').map((c) => h('button', { type: 'button', class: 'td-cal', style: { '--cal': c.color }, 'aria-pressed': String(!muted.has(c.id)), title: muted.has(c.id) ? 'Bấm để hiện' : 'Bấm để ẩn', onclick: () => toggle(c.id) }, h('i'), c.name)),
+      Smart.loose(days.find(isNow) || cur).length ? h('button', { type: 'button', class: 'td-cal', title: 'Đặt các việc chưa có giờ vào chỗ trống trong ngày', onclick: () => Smart.arrange(days.find(isNow) || cur) }, '🧩 Xếp giờ giúp') : null,
       h('button', { type: 'button', class: 'td-cal', onclick: () => Custom.edit('cals') }, icon('plus'), 'Tạo, sửa lịch'),
       Gcal.feeds().map((f) => h('button', { type: 'button', class: `td-cal is-google${f.error ? ' is-bad' : ''}`, style: { '--cal': f.color }, 'aria-pressed': String(!muted.has(f.id)), title: f.error || `Google. ${muted.has(f.id) ? 'Bấm để hiện' : 'Bấm để ẩn'}`, onclick: () => toggle(f.id) }, h('i'), f.name, f.error ? ' ⚠' : null)),
       Gcal.feeds().length ? h('button', { type: 'button', class: 'td-cal', title: 'Lấy lịch Google mới nhất', onclick: Gcal.again }, '↻ Google') : null,
