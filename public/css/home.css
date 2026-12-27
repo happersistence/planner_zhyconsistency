@@ -1,6 +1,6 @@
 .home-date { color: var(--ink2); font-weight: 600; }
 .home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px; }
-.home-panel { border-radius: var(--r); padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; }
+.home-panel { overflow: clip; border-radius: var(--r); padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; }
 .home-panel > header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .home-panel > header a { display: inline-flex; align-items: center; gap: 2px; color: var(--deep); font-weight: 500; text-decoration: none; } .home-panel > header a:hover { text-decoration: underline; } .home-panel > header .ico { width: 13px; height: 13px; }
 .home-big { font: 700 34px/1.15 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }

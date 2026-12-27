@@ -12,8 +12,8 @@
 /* ---------- Vision Board ---------- */
 .vision-scroll { overflow-x: auto; min-width: 0; margin: 0 -12px; padding: 4px 12px 30px; }
 .vision-board { container-type: inline-size; min-width: 860px; max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.vision-block { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 7px; background: #fff; border-radius: 22px; }
-.vision-block.is-mid { background: var(--soft); } .is-mid .vision-cell.is-area { background: #fff; }
+.vision-block { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 7px; background: var(--solid); border-radius: 22px; }
+.vision-block.is-mid { background: var(--soft); } .is-mid .vision-cell.is-area { background: var(--solid); }
 .vision-cell { position: relative; aspect-ratio: 1; min-width: 0; overflow: hidden; border-radius: 15px; background: var(--field); font-size: clamp(12px, 1.25cqi, 13.5px); line-height: 1.3; transition: background .2s; }
 .vision-cell.is-area { background: var(--soft); }
 .vision-cell.is-center { background: var(--mid); }
@@ -46,7 +46,7 @@
 .vision-cell.is-goal.is-done:not(.has-img) .vision-text { -webkit-line-clamp: 3; line-clamp: 3; }
 .vision-cell.is-area.is-done:not(.has-img) .vision-text { -webkit-line-clamp: 2; line-clamp: 2; }
 
-.vision-pen { position: absolute; top: 3px; right: 3px; width: 26px; height: 26px; background: #fff; border: 1px solid var(--line); opacity: 0; transition: opacity .15s; }
+.vision-pen { position: absolute; top: 3px; right: 3px; width: 26px; height: 26px; background: var(--solid); border: 1px solid var(--line); opacity: 0; transition: opacity .15s; }
 .vision-cell:hover .vision-pen, .vision-cell:focus-within .vision-pen { opacity: 1; }
 
 /* ---------- Side Quest ---------- */
@@ -64,7 +64,7 @@
 .quest-check { top: 12px; left: 12px; width: 28px; height: 28px; }
 .quest-check .ico { width: 17px; height: 17px; }
 .quest-tools { position: absolute; top: 12px; right: 12px; display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
-.quest-tools .ibtn { background: #fff; border: 1px solid var(--line); }
+.quest-tools .ibtn { background: var(--solid); border: 1px solid var(--line); }
 .quest-tools .ibtn:hover { background: var(--soft); }
 .quest-tile:hover .quest-tools, .quest-tile:focus-within .quest-tools { opacity: 1; }
 .quest-add { min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1.5px dashed var(--bar); border-radius: 24px; background: var(--tint); color: var(--deep); font-weight: 600; }

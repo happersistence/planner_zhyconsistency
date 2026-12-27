@@ -24,11 +24,11 @@
 .habit-grid tbody .now { background: var(--soft); }
 .habit-grid .habit-name { position: sticky; left: 0; z-index: 1; width: var(--name); min-width: var(--name); max-width: var(--name); text-align: left; }
 .habit-grid thead .habit-name { padding-left: 13px; }
-.habit-grid tbody .habit-name { background: #fff; }
+.habit-grid tbody .habit-name { background: var(--solid); }
 .habit-name > div { display: flex; align-items: center; gap: 2px; }
 .habit-name input { flex: 1; width: 0; text-overflow: ellipsis; font-weight: 500; }
 .habit-grid .habit-pct { min-width: 64px; white-space: nowrap; }
-.habit-tick { display: grid; place-items: center; width: 30px; height: 30px; margin: auto; padding: 0; border: 1.5px solid oklch(0.8 0.01 300); border-radius: 50%; background: #fff; color: #fff; }
+.habit-tick { display: grid; place-items: center; width: 30px; height: 30px; margin: auto; padding: 0; border: 1.5px solid oklch(0.8 0.01 300); border-radius: 50%; background: var(--solid); color: #fff; }
 .habit-tick .ico { opacity: 0; }
 .habit-tick { transition: scale .25s var(--spring); }
 .habit-tick:hover:not(:disabled) { border-color: var(--bar); }

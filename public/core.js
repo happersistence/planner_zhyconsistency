@@ -216,32 +216,22 @@ const HUES = { 'Hồng': 355, 'San hô': 25, 'Cam': 52, 'Vàng': 85, 'Chanh': 11
 
 /* id: [tên, hue mặc định, chọn thời gian: null|'year'|'month'] */
 const SECTIONS = {
-  home: ['Home', 355, null], tarot: ['Tarot mỗi ngày', 355, 'month'],
-  month: ['New Month Things', 285, 'month'], overview: ['Yearly Overview', 285, 'year'], almanac: ['Lịch Hoàng Đạo', 285, 'month'],
+  home: ['Home', 355, null], month: ['New Month Things', 355, 'month'], overview: ['Yearly Overview', 355, 'year'],
   goals: ['Yearly Goals', 40, 'year'], vision: ['Vision Board', 40, 'year'], quest: ['Side Quest of the Year', 40, 'year'], review: ['Year in Review', 40, 'year'],
-  habit: ['Habit Tracker', 245, 'month'], study: ['Study Time Tracker', 245, 'month'], syllabus: ['Syllabus Adjustment', 245, null], content: ['Content', 245, null],
-  expense: ['Expense Tracker', 155, 'month'], finance: ['Financial Goals', 155, 'year'],
+  habit: ['Habit Tracker', 230, 'month'], study: ['Study Time Tracker', 230, 'month'], syllabus: ['Syllabus Adjustment', 230, null], content: ['Content', 230, null],
+  expense: ['Sổ thu chi', 155, 'month'], budget: ['Ngân sách và hoá đơn', 155, 'month'], wallet: ['Ví và vay nợ', 155, null], finance: ['Financial Goals', 155, 'year'],
+  almanac: ['Lịch Hoàng Đạo', 300, 'month'], tuvi: ['Lá số Tử Vi', 300, null], tutru: ['Tứ Trụ Bát Tự', 300, null], tarot: ['Tarot', 300, 'month'],
 };
 /* 5 nhóm trên thanh tab: tên, icon, các trang [id, nhãn ngắn trên thanh phân đoạn] */
 const GROUPS = [
-  { name: 'Hôm nay', art: 'house-line', pages: [['home', 'Tổng quan'], ['tarot', 'Tarot']] },
-  { name: 'Lịch', art: 'calendar-dots', pages: [['month', 'Tháng'], ['overview', 'Năm'], ['almanac', 'Hoàng đạo']] },
-  { name: 'Mục tiêu', art: 'target', pages: [['goals', 'Goals'], ['vision', 'Vision'], ['quest', 'Side Quest'], ['review', 'Review']] },
-  { name: 'Rèn luyện', art: 'check-circle', pages: [['habit', 'Habit'], ['study', 'Study'], ['syllabus', 'Syllabus'], ['content', 'Content']] },
-  { name: 'Tiền', art: 'wallet', pages: [['expense', 'Chi tiêu'], ['finance', 'Mục tiêu tiền']] },
+  { id: 'today', name: 'Hôm nay', art: 'house-line', pages: [['home', 'Tổng quan'], ['month', 'Tháng'], ['overview', 'Năm']] },
+  { id: 'goal', name: 'Mục tiêu', art: 'target', pages: [['goals', 'Goals'], ['vision', 'Vision'], ['quest', 'Side Quest'], ['review', 'Review']] },
+  { id: 'train', name: 'Rèn luyện', art: 'check-circle', pages: [['habit', 'Habit'], ['study', 'Study'], ['syllabus', 'Syllabus'], ['content', 'Content']] },
+  { id: 'money', name: 'Tiền', art: 'wallet', pages: [['expense', 'Thu chi'], ['budget', 'Ngân sách'], ['wallet', 'Ví, nợ'], ['finance', 'Mục tiêu']] },
+  { id: 'fate', name: 'Vận mệnh', art: 'yin-yang', pages: [['almanac', 'Hoàng đạo'], ['tuvi', 'Tử vi'], ['tutru', 'Tứ trụ'], ['tarot', 'Tarot']] },
 ];
 const groupOf = (sec) => GROUPS.find((g) => g.pages.some(([id]) => id === sec));
 const hueOf = (sec) => peek('settings')?.hues?.[sec] ?? SECTIONS[sec][1];
-
-function pickColour(sec) {
-  const gap = (x) => { const g = Math.abs(x - hueOf(sec)) % 360; return Math.min(g, 360 - g); };
-  const near = Object.values(HUES).sort((x, y) => gap(x) - gap(y))[0];
-  const g = groupOf(sec);
-  const d = dialog(`Chọn màu cho nhóm ${g.name}`, h('div', { class: 'huepick' }, Object.entries(HUES).map(([name, hue]) =>
-    h('button', { type: 'button', style: { '--h': hue }, 'aria-pressed': String(hue === near), onclick: () => {
-      const hues = (get('settings').hues ??= {}); g.pages.forEach(([id]) => { hues[id] = hue; }); save('settings'); d.close(); render();
-    } }, h('span', { class: 'tile' }, art(g.art, 'mini')), name))));
-}
 
 /* ---------- Dialog ---------- */
 function dialog(title, ...body) {
@@ -256,13 +246,13 @@ function dialog(title, ...body) {
 }
 
 /* ---------- Ảnh ---------- */
-async function uploadImage(file) {
+async function uploadImage(file, size = 1400) {
   if (!file || !file.type.startsWith('image/')) { toast('File này không phải ảnh.'); return null; }
   try {
     let blob = file;
     if (file.type !== 'image/gif') {
       const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-      const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+      const k = Math.min(1, size / Math.max(bmp.width, bmp.height));
       const c = h('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
       c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
       blob = (await new Promise((ok) => c.toBlob(ok, 'image/webp', 0.86))) || file;
@@ -345,11 +335,13 @@ function pickMonth(go) {
 }
 
 /* ---------- Số liệu dùng chung giữa các trang ---------- */
-const EXPENSE_CATS = [['rental', 'Rental'], ['family', 'Family'], ['food', 'Food'], ['commute', 'Commute'], ['essentials', 'Essentials'], ['unexpected', 'Unexpected'], ['self', 'Self-indulgence']];
+const EXPENSE_CATS = [['rental', 'Nhà ở'], ['family', 'Gia đình'], ['food', 'Ăn uống'], ['commute', 'Đi lại'], ['essentials', 'Thiết yếu'], ['unexpected', 'Phát sinh'], ['self', 'Bản thân']];
 const expenseLimit = () => peek('settings')?.expenseLimit ?? 11000000;
-const spentOf = (y, m) => sum(Object.values(peek(`expense/${y}-${m}`)?.days || {}).flatMap((d) => Object.values(d)));
-/* Để dành: số tự gõ, nếu không có thì thu - chi, chưa nhập thu thì null */
-const savedOf = (y, m) => { const e = peek(`expense/${y}-${m}`); return !e ? null : e.saved != null ? e.saved : e.income != null ? e.income - spentOf(y, m) : null; };
+const spentOf = (y, m) => sum(Object.values(peek(`expense/${y}-${m}`)?.days || {}).flatMap((d) => Object.values(d))) + sum((peek(`expense/${y}-${m}`)?.tx || []).filter((t) => t.t === 'out').map((t) => t.amt));
+/* Thu = số tổng tự gõ + các khoản thu trong sổ; chưa có gì thì null */
+const incomeOf = (y, m) => { const e = peek(`expense/${y}-${m}`), tx = (e?.tx || []).filter((t) => t.t === 'in'); return e?.income == null && !tx.length ? null : (e.income || 0) + sum(tx.map((t) => t.amt)); };
+/* Để dành: số tự gõ, nếu không có thì thu - chi, chưa có thu thì null */
+const savedOf = (y, m) => { const e = peek(`expense/${y}-${m}`), inc = incomeOf(y, m); return !e ? null : e.saved != null ? e.saved : inc != null ? inc - spentOf(y, m) : null; };
 const goalPct = (g) => (g.steps?.length ? pct(g.steps.filter((s) => s.done).length, g.steps.length) : g.manual || 0);
 const studyMin = (y, m, d) => sum((peek(`study/${y}`)?.logs || []).filter((l) => l.m === m && (d == null || l.d === d)).map((l) => l.min));
 const hours = (min) => { const a = Math.round(min || 0); return a < 60 ? `${a} phút` : `${Math.floor(a / 60)}h${a % 60 ? pad(a % 60) : ''}`; };
@@ -387,6 +379,7 @@ function render() {
   const y = same ? scrollY : 0;
   document.body.style.setProperty('--h', hueOf(sec));
   document.body.dataset.section = sec;
+  Look.apply(sec);
   page.classList.toggle('enter', !same);
   document.title = sec === 'home' ? 'My Planner' : `${SECTIONS[sec][0]} | My Planner`;
   const group = groupOf(sec);
@@ -402,7 +395,7 @@ function render() {
     h('nav', { class: 'seg', 'aria-label': `Các trang trong nhóm ${group.name}` }, group.pages.map(([id, label]) => h('a', { href: `#/${id}`, 'aria-current': id === sec ? 'page' : null }, label))),
     h('div', { class: 'pagetitle' }, sec === 'home' ? PAGES.homeTitle() : h('h1', {}, SECTIONS[sec][0]),
       SECTIONS[sec][2] && periodPicker(SECTIONS[sec][2]),
-      h('button', { type: 'button', class: 'swatch', 'aria-label': `Đổi màu nhóm ${group.name}`, title: 'Đổi màu', onclick: () => pickColour(sec) })));
+h('button', { type: 'button', class: 'swatch', 'aria-label': 'Giao diện', onclick: () => Look.open(sec) }, icon('image'), 'Giao diện')));
   const warn = oldServer && h('p', { class: 'oldserver', role: 'alert' }, 'Planner vừa được cập nhật nhưng bản cũ vẫn chạy ngầm, nên thiếu tính năng mới. Đóng cửa sổ My Planner ở thanh taskbar, rồi mở lại start-planner.bat.');
   page.replaceChildren(...[warn, head, body].flat(9).filter((x) => x != null && x !== false));
   growAll(page);

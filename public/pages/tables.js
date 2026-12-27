@@ -193,29 +193,28 @@
 
   /* ================= Expense Tracker ================= */
   const plainNum = (n) => Math.round(n).toLocaleString('vi-VN');
-  /* Đỉnh trục tròn số, chừa chỗ phía trên đường hạn mức */
-  const axisTop = (n) => {
-    if (!(n > 0)) return 1e6;
-    const x = n * 1.08, step = 10 ** Math.floor(Math.log10(x)) / 5;
-    return Math.ceil(x / step) * step;
-  };
   let shown = '';
 
-  PAGES.expense = () => {
+  PAGES.expenseTable = () => {
     const { y, m } = ui;
     const key = `expense/${y}-${m}`;
     const doc = get(key, () => ({ income: null, saved: null, days: {} }));
     doc.days ??= {};
     const n = daysIn(y, m);
-    const lives = [];
-    const watch = (fn, cls) => { const el = live(fn, cls); lives.push(el); return el; };
-    const dayTotal = (d) => sum(Object.values(doc.days[d] || {}));
-    const catTotal = (id) => sum(Object.values(doc.days).map((d) => d[id]));
+    // Ô trong bảng = số gõ tay + các khoản đã ghi trong sổ của ngày và nhóm đó
+    const booked = {};
+    (doc.tx || []).filter((t) => t.t === 'out').forEach((t) => { const k = `${t.d}-${Money.cat(t.cat).group}`; booked[k] = (booked[k] || 0) + t.amt; });
+    const cellOf = (d, id) => (doc.days[d]?.[id] || 0) + (booked[`${d}-${id}`] || 0);
+    const dayTotal = (d) => sum(EXPENSE_CATS.map(([id]) => cellOf(d, id)));
+    const catTotal = (id) => sum(Array.from({ length: n }, (_, i) => cellOf(i + 1, id)));
 
     /* --- Bảng theo ngày --- */
     const dayCells = {}, catCells = {}, inputs = {};
     const grand = h('td', { class: 'expense-total' });
     const setCell = (d, cat, v) => {
+      const has = booked[`${d}-${cat}`] || 0;
+      if (has && (v || 0) < has) { toast(`Ngày ${d} đã có ${money(has)} ghi trong sổ. Muốn giảm thì sửa khoản đó ở danh sách.`); render(); return; }
+      if (has) v = v - has || null;
       const day = (doc.days[d] ??= {});
       if (v == null) delete day[cat]; else day[cat] = v;
       if (!Object.keys(day).length) delete doc.days[d];
@@ -233,7 +232,7 @@
       const wd = dow(y, m, d), now = isToday(y, m, d);
       return h('tr', { class: now ? 'now' : wd % 6 === 0 ? 'weekend' : '', 'aria-current': now ? 'date' : null },
         h('th', { scope: 'row' }, h('span', {}, DOW[wd]), h('b', {}, d)),
-        EXPENSE_CATS.map(([id, name]) => h('td', {}, inputs[`${d}-${id}`] = moneyInput(doc.days[d]?.[id], (v) => setCell(d, id, v),
+        EXPENSE_CATS.map(([id, name]) => h('td', {}, inputs[`${d}-${id}`] = moneyInput(cellOf(d, id) || null, (v) => setCell(d, id, v),
           { label: `${name}, ngày ${d}`, placeholder: '', class: 'money plain', onkeydown: onkey(d, id) }))),
         dayCells[d] = h('td', { class: 'expense-total' }));
     };
@@ -242,67 +241,10 @@
       h('tbody', {}, Array.from({ length: n }, (_, i) => dayRow(i + 1))),
       h('tfoot', {}, h('tr', {}, h('th', { scope: 'row' }, 'Tổng tháng'), EXPENSE_CATS.map(([id]) => (catCells[id] = h('td', {}))), grand))));
 
-    /* --- Tổng kết --- */
-    const income = moneyInput(doc.income, (v) => { doc.income = v; save(key); refresh(); }, { label: 'Kiếm được trong tháng', placeholder: 'Ví dụ: 15tr' });
-    const saved = moneyInput(doc.saved, (v) => { doc.saved = v; save(key); refresh(); }, { neg: true, label: 'Để dành trong tháng', placeholder: '', 'aria-describedby': 'expense-savedhint' });
-    const limit = moneyInput(peek('settings')?.expenseLimit, (v) => {
-      const s = get('settings');
-      if (v == null) delete s.expenseLimit; else s.expenseLimit = v;
-      save('settings'); refresh();
-    }, { label: 'Hạn mức chi mỗi tháng', placeholder: '11.000.000', 'aria-describedby': 'expense-limithint' });
-
-    const savedHint = () => {
-      const auto = doc.income == null ? null : doc.income - spentOf(y, m);
-      if (doc.saved != null) return `Đang dùng số bạn gõ. Xoá trống để quay lại tự tính${auto == null ? '' : ` (${money(auto)})`}.`;
-      if (auto == null) return 'Nhập Kiếm được để tự tính, hoặc gõ số để dành vào đây.';
-      return `${auto < 0 ? 'Đang chi nhiều hơn kiếm được. ' : ''}Tự tính: kiếm được trừ đã chi. Gõ số để ghi đè, xoá trống để quay lại tự tính.`;
-    };
-    const capView = () => {
-      const cap = expenseLimit(), spent = spentOf(y, m), left = cap - spent, over = left < 0;
-      const near = !over && cap > 0 && spent >= cap * 0.8;
-      const used = cap > 0 ? `Đã dùng ${pct(spent, cap)}%` : 'Hạn mức đang là 0 đ';
-      return [
-        cap > 0 ? progress(spent, cap, { label: 'Đã dùng so với hạn mức', over }) : progress(over ? 1 : 0, 1, { label: 'Đã dùng so với hạn mức', over }),
-        h('p', { class: `expense-msg${over ? ' over' : near ? ' near' : ''}`, role: 'status' },
-          h('strong', { class: 'num' }, over ? `Vượt hạn mức ${money(-left)}` : left === 0 ? 'Vừa chạm hạn mức' : `Còn ${money(left)}`),
-          h('span', { class: 'num' }, near && left > 0 ? `${used}, sắp tới hạn mức rồi, chi nhẹ tay chút nhé.` : `${used}.`)),
-      ];
-    };
-    const field = (label, input, ...rest) => h('div', { class: 'expense-field' }, h('span', { 'aria-hidden': 'true' }, label), input, ...rest);
-    const summary = h('div', { class: 'expense-summary' },
-      h('section', { class: 'card expense-flow', 'aria-label': 'Thu chi trong tháng' },
-        field('Kiếm được', income),
-        h('div', { class: 'expense-field' }, h('span', {}, 'Đã chi'), watch(() => h('strong', { class: 'num' }, money(spentOf(y, m))))),
-        field('Để dành', saved, h('small', { id: 'expense-savedhint' }, watch(savedHint)))),
-      h('section', { class: 'card expense-cap', 'aria-label': 'Hạn mức chi tiêu' },
-        field('Hạn mức mỗi tháng', limit),
-        watch(capView, 'expense-capview'),
-        h('small', { id: 'expense-limithint', class: 'muted' }, 'Áp dụng cho mọi tháng. Xoá trống để về 11 triệu.')));
-
-    /* --- Biểu đồ --- */
-    const breakdown = watch(() => {
-      const total = sum(EXPENSE_CATS.map(([id]) => catTotal(id)));
-      if (!total) return h('p', { class: 'muted' }, 'Tháng này chưa ghi khoản chi nào.');
-      const items = EXPENSE_CATS.map(([id, name]) => [name, catTotal(id)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-      return h('ul', { class: 'expense-break' }, items.map(([name, v]) => h('li', {},
-        h('span', {}, name), h('span', { class: 'num' }, h('b', {}, money(v)), ` ${v / total < 0.005 ? '<1' : pct(v, total)}%`),
-        h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: { width: `${Math.max((v / total) * 100, 1)}%` } })))));
-    });
-    const yearChart = watch(() => {
-      const cap = expenseLimit(), t = today();
-      const totals = Array.from({ length: 12 }, (_, i) => spentOf(y, i + 1));
-      return columns(totals.map((v, i) => ({
-        label: `T${i + 1}`, value: v || null, now: t.y === y && t.m === i + 1,
-        tip: `Tháng ${i + 1}: ${!v ? 'chưa có chi tiêu' : `${money(v)}${v > cap ? `\nVượt hạn mức ${money(v - cap)}` : ''}`}`,
-      })), { max: axisTop(Math.max(cap, ...totals)), fmt: moneyShort, line: { value: cap, label: `Hạn mức ${moneyShort(cap)}` }, label: `Tổng chi từng tháng trong năm ${y}` });
-    });
-
     const refresh = () => {
-      for (let d = 1; d <= n; d++) dayCells[d].textContent = doc.days[d] ? plainNum(dayTotal(d)) : '';
+      for (let d = 1; d <= n; d++) dayCells[d].textContent = dayTotal(d) ? plainNum(dayTotal(d)) : '';
       EXPENSE_CATS.forEach(([id]) => { catCells[id].textContent = plainNum(catTotal(id)); });
       grand.textContent = plainNum(spentOf(y, m));
-      saved.placeholder = doc.income == null ? 'Tự tính' : plainNum(doc.income - spentOf(y, m));
-      lives.forEach((l) => l.refresh());
     };
     refresh();
 
@@ -315,11 +257,7 @@
     }
     shown = key;
 
-    return h('div', { class: 'stack' }, summary,
-      h('p', { class: 'muted' }, 'Gõ nhanh được 50k, 1.5tr hoặc 50k+30k. Enter để xuống ngày kế tiếp.'),
-      box,
-      h('div', { class: 'expense-charts' },
-        h('section', { class: 'card stack' }, h('h2', {}, `Tháng ${m} chi vào đâu`), breakdown),
-        h('section', { class: 'card stack' }, h('h2', {}, `Cả năm ${y}`), yearChart)));
+    return h('div', { class: 'stack' },
+      h('p', { class: 'muted' }, 'Gõ nhanh được 50k, 1.5tr hoặc 50k+30k. Enter để xuống ngày kế tiếp. Các khoản ghi trong sổ đã được cộng sẵn vào ô.'), box);
   };
 }

@@ -20,3 +20,10 @@ Bấm nút **Điện thoại** ở góc trái trên cùng, chọn **Bật**, r�
 
 Dữ liệu nằm ở thư mục `planner-data` trong thư mục user của từng máy, không nằm
 trong repo. Các máy không tự đồng bộ dữ liệu với nhau.
+
+## Giao diện, tiền, tử vi
+
+- **Giao diện**: nút ở góc phải mỗi trang. Đổi bộ có sẵn, hình nền (cả ảnh của bạn), icon chìm, độ trong của thẻ, font, chế độ tối, màu từng nhóm.
+- **Sổ thu chi**: gõ như nhắn tin, ví dụ `cà phê 45k momo`, `đổ xăng 80k hôm qua`, `lương 15tr ck`. Bảng nhập theo ngày cũ nằm ở nút "Bảng tháng", số liệu cũ giữ nguyên.
+- **Tử vi, tứ trụ**: lập trên máy này từ ngày giờ sinh, không gửi đi đâu. An sao bằng [iztro](https://github.com/SylarLong/iztro) (MIT).
+- Font Nunito, Be Vietnam Pro, Quicksand, Mali: giấy phép SIL OFL, xem `public/fonts/OFL-LICENSE.txt`.

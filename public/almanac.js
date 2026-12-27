@@ -241,6 +241,6 @@ const Almanac = (() => {
     return { lunar: al, day: name(p), month: name(month), year: name(year), lunarYear: `${CAN[mod(al.y - 4, 10)]} ${CHI[mod(al.y - 4, 12)]}`, term: TIET[INT(L / 15)], god, good: !!good, truc: truc[0],
       tamNuong, nguyetKy, theme, clash, score, label, level, reasons: reasons.filter(([x]) => x), todo: todo.slice(0, 4).map((a) => ACT[a]), avoid: avoid.map((a) => ACT[a]), hours };
   }
-  return { CAN, CHI, HANH, name, lunar, chart, day, tenGod, luck, dayPalace };
+  return { CAN, CHI, HANH, CHI_HANH, TANG, THAN, name, lunar, chart, day, tenGod, luck, dayPalace, relation };
 })();
 if (typeof module !== 'undefined') module.exports = Almanac;

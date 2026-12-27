@@ -1,0 +1,32 @@
+/* Trang tiền */
+.m-ico { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 13px; background: var(--soft); font-style: normal; font-size: 20px; }
+.m-in { color: oklch(0.5 0.13 150); } .dark .m-in { color: oklch(0.8 0.13 150); } .m-bad { color: var(--bad); }
+.m-big { font: 700 38px/1.15 var(--body); letter-spacing: -.03em; } .m-mid { font-size: 22px; } .m-mid small { font-size: 14px; font-weight: 500; }
+.m-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.m-field { display: grid; gap: 5px; min-width: 0; } .m-field > span { font-size: 14px; color: var(--ink2); font-weight: 500; } .m-field :is(input, select) { width: 100%; min-height: 42px; } .m-field .m-amount { font-size: 24px; font-weight: 700; text-align: left; }
+.m-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.m-del { color: var(--bad); margin-right: auto; }
+.m-quick { display: grid; gap: 8px; } .m-quick-row { display: flex; flex-wrap: wrap; gap: 8px; } .m-quick-row input.m-quick-in { flex: 1 1 240px; min-height: 48px; padding: 0 16px; border-radius: 16px; font-size: 18px; } .m-quick .btn { min-height: 48px; }
+.m-hint { min-height: 24px; } .m-preview { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.m-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; } .m-top .card, .m-worth, .m-budget .card { overflow: clip; isolation: isolate; }
+.m-hero { display: grid; gap: 6px; } .m-flow { display: grid; gap: 10px; align-content: center; } .m-flow div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .m-flow strong { font-size: 19px; }
+.m-alert { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-radius: var(--r); background: oklch(0.95 0.05 80); color: oklch(0.37 0.08 60); text-decoration: none; font-weight: 500; } .dark .m-alert { background: oklch(0.36 0.06 75); color: oklch(0.93 0.05 85); }
+.m-tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; } .m-tip { padding: 14px 16px; } .m-tip p { font-size: 14px; } .m-tip.bad b { color: var(--bad); } .m-tip.good b { color: oklch(0.48 0.12 150); } .dark .m-tip.good b { color: oklch(0.8 0.12 150); }
+.m-view { justify-self: start; background: var(--solid); }
+.m-day header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; } .m-day ul, .m-bills, .m-budgets, .m-break, .m-break ul { list-style: none; margin: 0; padding: 0; }
+.m-day li + li { border-top: 1px solid var(--line); }
+.m-row { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 9px 0; border: 0; background: none; text-align: left; } .m-row:hover b:first-child { text-decoration: underline; } .m-row > .num { margin-left: auto; white-space: nowrap; }
+.m-what { display: grid; min-width: 0; overflow-wrap: anywhere; } .m-what b { font-weight: 600; } .m-what small { font-size: 13px; color: var(--ink2); }
+.m-cats { display: flex; flex-wrap: wrap; gap: 6px; } .m-catgroups { display: grid; gap: 10px; max-height: 264px; overflow-y: auto; } .m-catgroups > div { display: grid; gap: 5px; }
+.m-cat { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px 4px 9px; border: 0; border-radius: 99px; background: var(--field); font-size: 14px; } .m-cat i { font-style: normal; font-size: 17px; } .m-cat[aria-pressed=true] { background: var(--accent); color: #fff; font-weight: 600; }
+.m-report, .m-budget { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.m-break { display: grid; gap: 14px; } .m-break summary { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; cursor: pointer; list-style: none; } .m-break summary::-webkit-details-marker { display: none; } .m-break .m-ico { grid-row: span 2; } .m-break .bar { grid-column: 2 / -1; } .m-break ul { padding: 8px 0 0 52px; display: grid; gap: 5px; font-size: 14px; } .m-break ul li { display: flex; justify-content: space-between; } .m-break details > p { padding-left: 52px; font-size: 14px; }
+.m-budgets { display: grid; gap: 14px; } .m-budgets li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 122px; gap: 12px; align-items: center; } .m-budgets li > div { display: grid; gap: 6px; } .m-budgets li > div > span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; } .m-budgets .muted, .m-budgets .m-bad { font-size: 14px; } .m-budgets input { width: 100%; }
+.m-bills li { display: flex; align-items: center; gap: 10px; } .m-bills li + li { border-top: 1px solid var(--line); } .m-bills .paid { opacity: .6; } .m-bills .late small { color: var(--bad); font-weight: 600; }
+.m-plan { display: grid; gap: 2px; padding: 13px 16px; border: 0; border-radius: 16px; background: var(--field); text-align: left; } .m-plan:hover { background: var(--soft); }
+.m-worth { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 44px; } .m-worth div { display: grid; } .m-worth strong { font-size: 19px; } .m-worth .m-big { font-size: 34px; }
+.m-wallets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; } .m-pots { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); } .m-pot { display: grid; gap: 9px; } .m-pot input { width: 100%; text-align: left; }
+.m-wallet { display: grid; gap: 7px; border: 0; text-align: left; } .m-wallet strong { font-size: 20px; } .m-addcard { display: grid; place-content: center; justify-items: center; gap: 6px; min-height: 130px; border: 1.5px dashed var(--bar); border-radius: var(--r); background: var(--card); color: var(--deep); font-weight: 600; }
+@media (max-width: 860px) { .m-top, .m-report, .m-budget { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .m-budgets li { grid-template-columns: 40px minmax(0, 1fr); } .m-budgets input { grid-column: 2; } .m-big { font-size: 34px; } .m-quick-row .btn { flex: 1; } }
+.m-quick, .m-hero, .m-flow, .m-day { grid-template-columns: minmax(0, 1fr); }

@@ -2,7 +2,7 @@
 .review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; }
 .review-grid section { display: grid; grid-template-rows: auto 1fr; gap: 8px; min-width: 0; }
 .review-highlights { grid-column: 1 / -1; }
-textarea.review-paper { --rule: 26px; --rows: 10; min-height: calc(var(--rule) * var(--rows) + 18px); padding: 14px 18px; line-height: var(--rule); font-size: 15px; border-radius: var(--r); font-family: var(--hand); background: #fff; }
+textarea.review-paper { --rule: 26px; --rows: 10; min-height: calc(var(--rule) * var(--rows) + 18px); padding: 14px 18px; line-height: var(--rule); font-size: 15px; border-radius: var(--r); font-family: var(--hand); background: var(--solid); }
 .review-highlights textarea.review-paper { --rows: 9; }
 
 /* Yearly Goals */

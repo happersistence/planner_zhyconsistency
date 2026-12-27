@@ -122,10 +122,10 @@
   /* ---------- Financial Goals ---------- */
   const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
   const FUNDS = [
-    { id: 'income', title: 'Income Goal', now: 'Đã kiếm được', hint: 'Cộng thu nhập các tháng từ Expense Tracker',
-      auto: (y) => sum(MONTHS.map((m) => peek(`expense/${y}-${m}`)?.income)), empty: 'Ghi các khoản thu chưa có trong Expense Tracker.' },
-    { id: 'savings', title: 'Savings Goal', now: 'Đã để dành', hint: 'Cộng tiền để dành các tháng từ Expense Tracker', neg: true,
-      auto: (y) => sum(MONTHS.map((m) => savedOf(y, m))), empty: 'Ghi các khoản để dành chưa có trong Expense Tracker.' },
+    { id: 'income', title: 'Income Goal', now: 'Đã kiếm được', hint: 'Cộng thu nhập các tháng từ Sổ thu chi',
+      auto: (y) => sum(MONTHS.map((m) => incomeOf(y, m))), empty: 'Ghi các khoản thu chưa có trong Sổ thu chi.' },
+    { id: 'savings', title: 'Savings Goal', now: 'Đã để dành', hint: 'Cộng tiền để dành các tháng từ Sổ thu chi', neg: true,
+      auto: (y) => sum(MONTHS.map((m) => savedOf(y, m))), empty: 'Ghi các khoản để dành chưa có trong Sổ thu chi.' },
     { id: 'emergency', title: 'Emergency Fund Goal', now: 'Đang có trong quỹ', neg: true,
       empty: 'Quỹ đã có sẵn từ trước thì ghi một khoản cho số dư đầu năm.' },
   ];
@@ -149,7 +149,7 @@
           : h('p', { class: 'finance-notarget' }, 'Chưa có mục tiêu. Nhập số tiền ở trên để xem tiến độ.'));
     });
 
-    const autoLine = live(() => f.auto && h('p', { class: 'finance-autosum' }, h('span', { class: 'muted' }, 'Từ Expense Tracker'), h('span', { class: 'num' }, money(autoSum))));
+    const autoLine = live(() => f.auto && h('p', { class: 'finance-autosum' }, h('span', { class: 'muted' }, 'Từ Sổ thu chi'), h('span', { class: 'num' }, money(autoSum))));
     const auto = F.auto && h('div', { class: 'finance-auto' },
       h('label', {}, h('input', { type: 'checkbox', checked: !!f.auto, onchange: (e) => { f.auto = e.target.checked; save(key); autoLine.refresh(); status.refresh(); } }), F.hint), autoLine);
 
@@ -196,6 +196,6 @@
   PAGES.finance = () => {
     const key = `finance/${ui.y}`;
     const doc = get(key);
-    return h('div', { class: 'finance-grid' }, FUNDS.map((F) => fundCard(key, doc, F)));
+    return h('div', { class: 'stack' }, h('div', { class: 'finance-grid' }, FUNDS.map((F) => fundCard(key, doc, F))), MoneyPages.pots());
   };
 }

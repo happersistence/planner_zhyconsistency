@@ -13,7 +13,7 @@
 .tables-grid tr > :last-child { border-right: 0; }
 .tables-grid tbody tr:last-child > td { border-bottom: 0; }
 .tables-grid tbody tr:hover > td { background: var(--tint); }
-.tables-grid td :is(input, textarea).plain:focus { background: #fff; }
+.tables-grid td :is(input, textarea).plain:focus { background: var(--solid); }
 .tables-act { width: 38px; }
 .tables-grid tbody .tables-act { padding: 5px; }
 .tables-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
@@ -28,7 +28,7 @@
 .tables-err { color: var(--bad); }
 .tables-err:empty { display: none; }
 .tables-types { display: flex; flex-wrap: wrap; gap: 6px; }
-.tables-types label { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; }
+.tables-types label { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--solid); cursor: pointer; }
 .tables-types label:has(:checked) { background: var(--soft); border-color: var(--bar); font-weight: 600; }
 .tables-types input { accent-color: var(--deep); margin: 0; }
 .dlg .row .btn:disabled { opacity: .5; cursor: default; }
@@ -60,11 +60,11 @@
 .expense-grid tr > :last-child { border-right: 0; }
 .expense-grid thead th { position: sticky; top: 0; z-index: 2; padding: 9px 12px; text-align: right; }
 .expense-grid tr > th:first-child { position: sticky; left: 0; z-index: 1; min-width: 84px; padding: 4px 10px; text-align: left; }
-.expense-grid tbody th { background: #fff; font-weight: 500; }
+.expense-grid tbody th { background: var(--solid); font-weight: 500; }
 .expense-grid tbody th span { display: inline-block; width: 28px; color: var(--ink2); }
 .expense-grid tbody th b { font-weight: 600; }
 .expense-grid tbody input.money { display: block; width: 100%; min-width: 104px; }
-.expense-grid tbody input.money:focus { background: #fff; }
+.expense-grid tbody input.money:focus { background: var(--solid); }
 .expense-grid .expense-total { min-width: 112px; padding: 4px 12px; text-align: right; font-weight: 600; }
 .expense-grid tbody tr:hover > * { background: var(--tint); }
 .expense-grid .weekend > * { background: var(--tint); }
