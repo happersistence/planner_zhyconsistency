@@ -89,12 +89,13 @@ function moneyInput(value, onset, { neg = false, label = 'Số tiền', placehol
 let db = {};
 let rev = 0;
 let dataDir = '';
+let oldServer = false;
 let wifi = null;                        // chỉ có trên máy đang chạy planner
 let tags = {};                          // dấu của bản trên máy chủ mà trang này đang giữ
 let base = {};                          // chính bản đó, để biết mình đã sửa gì khi phải gộp
 let stale = false;                      // đã gộp dữ liệu mới nhưng chưa vẽ lại
 function adopt(s) {
-  db = s.data; rev = s.rev; tags = s.tags;
+  db = s.data; rev = s.rev; tags = s.tags || {};
   base = Object.fromEntries(Object.entries(db).map(([k, v]) => [k, JSON.stringify(v)]));
 }
 
@@ -164,7 +165,8 @@ async function flush(leaving = false) {
         const ok = await r.json();
         // Rev nhảy hơn 1 nghĩa là máy khác cũng vừa lưu: giữ rev cũ để lần hỏi sau tải về
         if (ok.rev === rev + 1) rev = ok.rev;
-        tags[key] = ok.tag; base[key] = body;
+        if (ok.tag) tags[key] = ok.tag;
+        base[key] = body;
         saveFailed = false;
       } catch (e) { dirty.add(key); saveFailed = true; break; }
     }
@@ -401,7 +403,8 @@ function render() {
     h('div', { class: 'pagetitle' }, sec === 'home' ? PAGES.homeTitle() : h('h1', {}, SECTIONS[sec][0]),
       SECTIONS[sec][2] && periodPicker(SECTIONS[sec][2]),
       h('button', { type: 'button', class: 'swatch', 'aria-label': `Đổi màu nhóm ${group.name}`, title: 'Đổi màu', onclick: () => pickColour(sec) })));
-  page.replaceChildren(...[head, body].flat(9).filter((x) => x != null && x !== false));
+  const warn = oldServer && h('p', { class: 'oldserver', role: 'alert' }, 'Planner vừa được cập nhật nhưng bản cũ vẫn chạy ngầm, nên thiếu tính năng mới. Đóng cửa sổ My Planner ở thanh taskbar, rồi mở lại start-planner.bat.');
+  page.replaceChildren(...[warn, head, body].flat(9).filter((x) => x != null && x !== false));
   growAll(page);
   scrolls.forEach(([k, l, t]) => { const e = page.querySelector(`[data-scroll="${k}"]`); if (e) { e.scrollLeft = l; e.scrollTop = t; } });
   scrollTo(0, y);
@@ -452,6 +455,8 @@ async function load() {
   if (!r.ok) throw new Error(r.status);
   const s = await r.json();
   adopt(s); dataDir = s.dir; wifi = s.wifi;
+  // Trang mới nhưng server cũ vẫn chạy ngầm (dir chỉ có trên máy tính)
+  oldServer = !!s.dir && (!s.version || s.outdated);
 }
 async function boot() {
   try { await load(); } catch (e) {

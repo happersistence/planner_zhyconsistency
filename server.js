@@ -47,6 +47,9 @@ if (fs.existsSync(DB_FILE)) {
   }
 }
 let rev = Date.now();
+/* Bản server đang chạy; khác với file trên ổ đĩa nghĩa là vừa git pull mà chưa mở lại */
+const fileVersion = () => { try { return crypto.createHash('sha1').update(fs.readFileSync(__filename)).digest('hex').slice(0, 12); } catch (e) { return ''; } };
+const VERSION = fileVersion();
 /* Dấu của từng mục, để biết mục đó đã bị máy khác sửa hay chưa */
 const tagOf = (key) => (db[key] === undefined ? 'none' : crypto.createHash('sha1').update(JSON.stringify(db[key])).digest('hex').slice(0, 16));
 const tags = () => Object.fromEntries(Object.keys(db).map((k) => [k, tagOf(k)]));
@@ -184,6 +187,10 @@ async function handle(req, res, remote) {
         if (req.method === 'GET' && p === '/') return sendFile(res, PUBLIC, 'login.html', 'no-store');
         return json(res, 401, { error: 'login' });
       }
+    } else if (req.method === 'POST' && p === '/api/quit') {
+      json(res, 200, { ok: true });
+      setTimeout(() => process.exit(0), 100);
+      return;
     } else if (req.method === 'PUT' && p === '/api/wifi') {
       const want = JSON.parse((await readBody(req, 1024)).toString('utf8'));
       if (want.newPin || !wifi.pin) newPin();
@@ -195,7 +202,7 @@ async function handle(req, res, remote) {
     }
 
     if (req.method === 'GET' && p === '/api/rev') return json(res, 200, { rev });
-    if (req.method === 'GET' && p === '/api/state') return json(res, 200, { app: 'planner', rev, tags: tags(), data: db, ...(remote ? {} : { dir: DATA, wifi: wifiInfo() }) });
+    if (req.method === 'GET' && p === '/api/state') return json(res, 200, { app: 'planner', rev, tags: tags(), data: db, ...(remote ? {} : { dir: DATA, wifi: wifiInfo(), version: VERSION, outdated: fileVersion() !== VERSION }) });
 
     if (req.method === 'PUT' && p.startsWith('/api/doc/')) {
       const key = p.slice('/api/doc/'.length);
@@ -229,21 +236,35 @@ async function handle(req, res, remote) {
 }
 const server = http.createServer((req, res) => handle(req, res, false));
 
-server.on('error', (e) => {
+/* Cổng đang bận: nếu là planner bản này thì chỉ mở trình duyệt, nếu là planner bản cũ còn chạy ngầm thì thay nó */
+const run = (cmd) => new Promise((ok) => exec(cmd, { windowsHide: true }, (e, out) => ok(e ? '' : String(out))));
+async function stopOld() {
+  const r = await fetch(`${url}/api/quit`, { method: 'POST' }).catch(() => null);
+  if (r?.ok) return true;
+  if (process.platform !== 'win32') return false;
+  // Bản cũ chưa có lệnh tắt: tìm đúng tiến trình đang giữ cổng này. Dữ liệu đã ghi xong sau mỗi lần sửa nên tắt được
+  const row = (await run('netstat -ano -p tcp')).split(/\r?\n/).map((l) => l.trim().split(/\s+/)).find((c) => c[1] === `127.0.0.1:${PORT}` && /:0$/.test(c[2] || ''));
+  return !!row && /^\d+$/.test(row[4]) && !!(await run(`taskkill /F /PID ${row[4]}`));
+}
+let tries = 0;
+server.on('error', async (e) => {
   if (e.code !== 'EADDRINUSE') throw e;
-  // Có thể planner đang chạy sẵn: khi đó chỉ cần mở trình duyệt.
-  fetch(`${url}/api/state`).then((r) => r.json()).then((s) => {
-    if (s.app !== 'planner') throw new Error();
-    console.log(`Planner đang chạy sẵn ở ${url}`);
-    openBrowser();
-  }).catch(() => {
-    console.error(`Cổng ${PORT} đang bị chương trình khác dùng. Đổi cổng bằng biến môi trường PORT.`);
-    process.exitCode = 1;
-  });
+  if (tries > 0 && tries < 10) { tries++; setTimeout(listen, 300); return; }
+  const s = await fetch(`${url}/api/state`).then((r) => r.json()).catch(() => null);
+  if (s?.app === 'planner' && s.version === VERSION) { console.log(`Planner đang chạy sẵn ở ${url}`); openBrowser(); return; }
+  if (s?.app === 'planner' && tries === 0) {
+    console.log('Đang thay planner bản cũ...');
+    tries = 1;
+    if (await stopOld()) { setTimeout(listen, 300); return; }
+  }
+  console.error(s?.app === 'planner' ? 'Planner bản cũ vẫn đang chạy. Đóng cửa sổ "My Planner" ở thanh taskbar rồi mở lại.' : `Cổng ${PORT} đang bị chương trình khác dùng. Đổi cổng bằng biến môi trường PORT.`);
+  process.exitCode = 1;
 });
 
-server.listen(PORT, '127.0.0.1', () => {
+const listen = () => server.listen(PORT, '127.0.0.1');
+server.on('listening', () => {
   console.log(`Planner: ${url}\nDữ liệu: ${DATA}`);
   openBrowser();
   if (wifi.on) startLan().then(() => console.log(lan ? `Điện thoại: ${wifiInfo().urls.join('  ')}` : `Không bật được Wi-Fi: ${lanError}`));
 });
+listen();
