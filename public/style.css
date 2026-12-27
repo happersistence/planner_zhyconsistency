@@ -150,7 +150,7 @@ dialog[open] { animation: pop .32s var(--spring); } @keyframes pop { from { tran
 .huepick button { display: grid; justify-items: center; gap: 7px; border: 2px solid transparent; background: var(--soft); border-radius: 20px; padding: 12px 6px 9px; font-weight: 600; font-size: 13px; }
 .huepick button[aria-pressed=true] { border-color: var(--deep); } .huepick .tile { width: 46px; height: 46px; border-radius: 15px; }
 #tip { position: fixed; z-index: 50; background: var(--ink); color: #fff; font-size: 12.5px; padding: 5px 9px; border-radius: 7px; pointer-events: none; max-width: 260px; white-space: pre-line; }
-#toast { position: fixed; z-index: 60; bottom: 20px; left: 50%; translate: -50%; }
+#toast { position: fixed; inset: auto auto 20px 50%; translate: -50%; margin: 0; padding: 0; border: 0; background: none; overflow: visible; }
 .toast { background: oklch(0.27 0.03 300 / .9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #fff; padding: 9px 10px 9px 18px; border-radius: 99px; display: flex; gap: 14px; align-items: center; width: max-content; max-width: calc(100vw - 24px); }
 .toast .btn { color: var(--ink); border: 0; }
 

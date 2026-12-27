@@ -140,13 +140,18 @@ addEventListener('beforeunload', (e) => { if (saveFailed && dirty.size) e.preven
 /* ---------- Toast, hoàn tác ---------- */
 let toastTimer = null;
 let undoKey = null;
-function hideToast() { undoKey = null; document.getElementById('toast').replaceChildren(); }
+function hideToast() { undoKey = null; const box = document.getElementById('toast'); box.replaceChildren(); if (box.matches(':popover-open')) box.hidePopover(); }
+/* Dialog khoá mọi thứ bên ngoài nó, nên toast phải nằm trong dialog đang mở; popover giữ toast ở trên cùng, sát đáy màn hình */
+function placeToast(box) {
+  ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(box);
+  if (box.matches(':popover-open')) box.hidePopover();
+  box.showPopover();
+}
 function toast(msg, action) {
   clearTimeout(toastTimer);
   undoKey = null;
-  // Dialog che mọi thứ bên dưới, nên khi đang mở thì toast phải nằm trong dialog
   const box = document.getElementById('toast');
-  ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(box);
+  placeToast(box);
   box.replaceChildren(h('div', { class: 'toast' }, msg, action && btn(action.label, () => { hideToast(); action.run(); }, { kind: 'small' })));
   toastTimer = setTimeout(hideToast, 7000);
 }
@@ -185,11 +190,13 @@ function pickColour(sec) {
 
 /* ---------- Dialog ---------- */
 function dialog(title, ...body) {
-  const d = h('dialog', { onclose: () => { const t = d.querySelector('#toast'); if (t) document.body.append(t); d.remove(); }, onmousedown: (e) => { if (e.target === d) d.close(); } },
+  const d = h('dialog', { onclose: () => { const t = d.querySelector('#toast'); if (t) { document.body.append(t); if (t.firstChild) placeToast(t); } d.remove(); }, onmousedown: (e) => { if (e.target === d) d.close(); } },
     h('div', { class: 'dlg' }, h('header', {}, h('h2', {}, title), iconBtn('close', 'Đóng', () => d.close())), ...body));
   d.style.setProperty('--h', getComputedStyle(document.body).getPropertyValue('--h'));
   document.body.append(d);
   d.showModal();
+  const t = document.getElementById('toast');
+  if (t.firstChild) placeToast(t);
   return d;
 }
 
