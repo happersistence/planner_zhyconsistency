@@ -1,0 +1,12 @@
+# Dữ liệu cá nhân: không đưa lên GitHub
+planner-data/
+planner.json
+/uploads/
+/backups/
+
+node_modules/
+*.log
+*.zip
+.env
+.DS_Store
+Thumbs.db
