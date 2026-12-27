@@ -12,6 +12,12 @@ const Look = (() => {
     grid: ['Vở ô ly', 'linear-gradient(#c9d6ee 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, #c9d6ee 1px, transparent 1px) 0 0 / 28px 28px, #f7faff'],
     dots: ['Chấm bullet journal', 'radial-gradient(#cdbfb0 1.4px, transparent 1.8px) 0 0 / 24px 24px, #fbf6ee'],
     lined: ['Giấy kẻ', 'linear-gradient(90deg, transparent 63px, #f2a9a9 63px 65px, transparent 65px), linear-gradient(transparent 31px, #cfdcec 31px) 0 0 / 100% 32px, #fffdf6'],
+    cloud: ['Mây sáng', 'radial-gradient(60vw 50vh at 85% 5%, #e4efff, transparent 70%), radial-gradient(60vw 60vh at 5% 95%, #fdeef4, transparent 70%), linear-gradient(160deg, #ffffff, #f3f7fd)'],
+    dawn: ['Bình minh', 'radial-gradient(70vw 60vh at 100% 0%, #fff0c9, transparent 70%), linear-gradient(160deg, #fff8ee, #ffe6dc 55%, #fbdcea)'],
+    berry: ['Kem dâu', 'radial-gradient(60vw 60vh at 0% 0%, #ffffff, transparent 70%), linear-gradient(150deg, #fff1f5, #ffd9e5 70%, #ffe9dd)'],
+    mint: ['Bạc hà', 'radial-gradient(60vw 60vh at 100% 100%, #d8f0ff, transparent 70%), linear-gradient(150deg, #f4fffa, #d4f5e6)'],
+    lemon: ['Chanh vàng', 'radial-gradient(60vw 60vh at 100% 0%, #e3f7d4, transparent 70%), linear-gradient(150deg, #fffef0, #fff3bd)'],
+    rainbow: ['Cầu vồng nhạt', 'linear-gradient(120deg, #ffe3e3, #ffeed6 20%, #fcfadb 38%, #dff6e3 56%, #dbeefd 76%, #ebe1fb)'],
     silk: ['Lụa kem', 'radial-gradient(70vw 60vh at 100% 0%, #fffaf0, transparent 70%), radial-gradient(60vw 70vh at 0% 100%, #e9dcc8, transparent 75%), linear-gradient(135deg, #f7f0e4, #efe4d3)'],
     pearl: ['Ngọc trai', 'radial-gradient(50vw 60vh at 15% 10%, #ffffff, transparent 70%), radial-gradient(50vw 60vh at 90% 85%, #e2dfe8, transparent 75%), linear-gradient(135deg, #f4f2f5, #ebe9ee)'],
     plain: ['Trơn', 'none'],
@@ -28,7 +34,7 @@ const Look = (() => {
   const loaded = new Set();
   const famOf = (k) => { const x = mine().find((f) => f.url === k); if (!x) return (FONTS[k] || FONTS.inter)[1];
     const fam = `Own ${k.slice(9, 29)}`; if (!loaded.has(fam)) { loaded.add(fam); const f = new FontFace(fam, `url("${k}")`, { display: 'swap' }); document.fonts.add(f); f.load().catch(() => {}); } return `'${fam}', 'Planner Inter'`; };
-  const BASE = { wall: { k: 'mesh' }, icons: 2, tint: 'white', size: 1, stick: 'icon', fx: 'glow', solid: 80, radius: 20, font: 'inter', head: '', hand: '', motion: 'on', dark: 'off', wash: 30, blur: 0 };
+  const BASE = { wall: { k: 'mesh' }, icons: 2, tint: 'white', size: 1, stick: 'icon', fx: 'glow', solid: 80, radius: 20, font: 'inter', head: '', hand: '', motion: 'on', dark: 'off', tone: 60, wash: 30, blur: 0 };
   /* Bộ có sẵn: chọn một lần đổi hết */
   const THEMES = {
     'Pastel icon': {},
@@ -40,6 +46,8 @@ const Look = (() => {
     'Matcha': { wall: { k: 'matcha' }, icons: 2, solid: 78, radius: 22, font: 'nunito' },
     'Hoàng hôn': { wall: { k: 'sunset' }, icons: 1, solid: 68, radius: 24, font: 'vietnam' },
     'Đêm sao': { wall: { k: 'night' }, icons: 1, solid: 66, radius: 22, dark: 'on' },
+    'Sáng dịu': { wall: { k: 'cloud' }, icons: 1, solid: 90, radius: 20, tone: 80 },
+    'Tối êm': { icons: 1, solid: 88, radius: 20, dark: 'on', tone: 25 },
     'Tối giản': { wall: { k: 'plain' }, icons: 0, solid: 100, radius: 18 },
   };
   /* settings.look = chung cho mọi trang; settings.looks[trang] = bản riêng của một trang. draft = bản đang thử trong hộp Giao diện, chưa lưu */
@@ -47,7 +55,20 @@ const Look = (() => {
   const lookOf = (sec) => { if (draft?.sec === sec) return draft.l; const s = peek('settings') || {}, { walls, ...l } = s.look || {}, w = walls?.[groupOf(sec).id]; return { ...BASE, ...l, ...(w ? { wall: w } : {}), ...s.looks?.[sec] }; };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const isDark = (l) => l.dark === 'on' || (l.dark === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  const bgOf = (w) => (w.k === 'img' ? `url("${w.url}") center / cover no-repeat` : WALLS[w.k]?.[1]);
+  /* Nền tự pha: {k: 'mix', c: [2 hoặc 3 màu], a: góc, s: 'blend' là loang} */
+  const MIX = { k: 'mix', c: ['#ffd9e8', '#d9e6ff', '#fff3cf'], a: 135, s: 'line' };
+  const mixOf = ({ c, a = 135, s }) => (s === 'blend' ? `radial-gradient(75vw 75vh at 5% 5%, ${c[0]}, transparent 75%), radial-gradient(75vw 75vh at 95% ${c[2] ? 25 : 95}%, ${c[1]}, transparent 75%), ${c[2] || `color-mix(in oklab, ${c[0]}, ${c[1]})`}` : `linear-gradient(${a}deg, ${c.filter(Boolean).join(', ')})`);
+  const bgOf = (w) => (w.k === 'mix' ? mixOf(w) : w.k === 'img' ? `url("${w.url}") center / cover no-repeat` : WALLS[w.k]?.[1]);
+
+  /* Lớp phủ làm nhạt nền theo độ đậm đã chọn (0..1). Ở chế độ sáng, nền có màu tối thì phủ thêm tới khi chữ đọc được */
+  const PAPER = ['grid', 'dots', 'lined', 'plain'];
+  function veilOf(l) {
+    const w = l.wall, dark = isDark(l); if (w.k === 'img' || (PAPER.includes(w.k))) return 0;
+    let v = dark ? Math.max(0, 0.6 - l.tone / 100) * 1.4 : (1 - l.tone / 100) * 0.9;
+    const lin = (x) => (x <= 0.04 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4), lum = (c, k) => [1, 3, 5].reduce((s, i, n) => s + [0.2126, 0.7152, 0.0722][n] * lin((parseInt(c.slice(i, i + 2), 16) / 255) * (1 - k) + 0.96 * k), 0);
+    if (!dark) for (const c of (bgOf(w) || '').match(/#[0-9a-f]{6}\b/gi) || []) while (v < 0.95 && lum(c, v) < 0.73) v += 0.02;
+    return v;
+  }
 
   /* Rải sticker: lưới lệch cố định để không dồn cụm; hàng chẵn trôi gần, hàng lẻ trôi xa */
   function doodles(sec, l) {
@@ -71,14 +92,16 @@ const Look = (() => {
     b.style.setProperty('--op', `${l.solid}%`);
     b.style.setProperty('--r', `${l.radius}px`);
     for (const [v, k] of [['--body', l.font], ['--display', l.head || l.font], ['--hand', l.hand || l.font]]) b.style.setProperty(v, `${famOf(k)}, 'Segoe UI', system-ui, sans-serif`);
-    const now = JSON.stringify([sec, w, l.icons, l.tint, l.size, l.stick, l.fx, b.dataset.motion, l.stick === 'icon' ? 0 : peek('settings')?.stickers, l.wash, l.blur]);
+    const now = JSON.stringify([sec, w, l.icons, l.tint, l.size, l.stick, l.fx, b.dataset.motion, l.stick === 'icon' ? 0 : peek('settings')?.stickers, l.wash, l.blur, l.tone, isDark(l)]);
     if (now === shown) return;
     shown = now;
     const bg = bgOf(w);
     scene.replaceChildren(
       ...(w.k === 'img' ? [Fit.wall(w, l.blur)] : bg ? [h('div', { class: 'wall', style: { background: bg } })] : []),
       ...(w.k === 'img' ? [h('div', { class: 'wash', style: { opacity: l.wash / 100 } })] : []),
+      ...(veilOf(l) > 0.01 ? [h('div', { class: 'wash', style: { opacity: veilOf(l).toFixed(2) } })] : []),
       ...(l.icons ? [doodles(sec, l)] : []));
+    document.querySelector('meta[name=theme-color]').content = isDark(l) ? '#201f2a' : '#f7f1f3';
     Motion.particles(scene, Motion.on() ? l.fx : '');
   }
 
@@ -100,6 +123,16 @@ const Look = (() => {
   const lib = (key) => peek('settings')?.[key] || [];
   const dropItem = (key, test) => { const s = get('settings'); s[key] = lib(key).filter((x) => !test(x)); save('settings'); };
   const x_ = (label, run) => h('button', { type: 'button', class: 'look-x', 'aria-label': label, title: label, onclick: (e) => { e.stopPropagation(); run(); } }, icon('close'));
+
+  /* Đổi sáng tối cho mọi trang bằng một nút */
+  function flip() {
+    const to = isDark(lookOf(section())) ? 'off' : 'on', s = get('settings'), before = structuredClone(s);
+    s.look = { ...s.look, dark: to };
+    for (const x of Object.values(s.looks || {})) x.dark = to;
+    save('settings'); render();
+    toast(to === 'on' ? 'Đã bật nền tối cho mọi trang.' : 'Đã bật nền sáng cho mọi trang.', { label: 'Hoàn tác', run: () => { const now = get('settings'); now.look = { ...now.look, dark: before.look?.dark || 'off' }; for (const [k, x] of Object.entries(now.looks || {})) x.dark = before.looks?.[k]?.dark || 'off'; save('settings'); render(); } });
+  }
+  const flipBtn = () => { const on = isDark(lookOf(section())); return h('button', { type: 'button', class: 'swatch flip', 'aria-label': on ? 'Đổi sang nền sáng' : 'Đổi sang nền tối', title: on ? 'Nền sáng' : 'Nền tối', onclick: flip }, art(on ? 'sun' : 'moon-stars', 'mini')); };
 
   let role = 'all';
   function open(sec) {
@@ -130,7 +163,14 @@ const Look = (() => {
       const themeBtn = (name, t, del) => { const x = { ...BASE, ...t }; return h('span', { class: 'look-cell' }, h('button', { type: 'button', class: `look-theme${x.dark === 'on' ? ' night' : ''}`, 'aria-pressed': String(same(core(x), core(l))), style: { background: bgOf(x.wall) && bgOf(x.wall) !== 'none' ? bgOf(x.wall) : 'var(--mid)' }, onclick: () => { const h_ = t.hue ?? l.hue; draft.l = { ...x }; if (h_ != null) draft.l.hue = h_; set({}); } },
         h('span', { style: { fontFamily: famOf(x.head || x.font), borderRadius: `${x.radius / 2}px`, '--op': `${x.solid}%` } }, name)), del); };
       const name = h('input', { type: 'text', placeholder: 'Đặt tên bộ này', 'aria-label': 'Tên bộ giao diện', maxlength: 24 });
+      const mix = (patch) => setWall({ ...draft.l.wall, ...patch });
       return [
+        part('Sáng, tối và nền màu', true, seg('Chế độ', 'dark', [['off', 'Sáng'], ['on', 'Tối'], ['auto', 'Theo máy']]),
+          w.k === 'img' ? null : range('Độ đậm màu nền', 'tone', 0, 100, 5, '%'),
+          h('div', { class: 'look-row' }, h('span', {}, 'Nền tự pha'), w.k === 'mix' ? [w.c.map((c, i) => h('input', { type: 'color', class: 'cz-color', 'aria-label': `Màu nền ${i + 1}`, value: c, oninput: (e) => { w.c[i] = e.target.value; show(); }, onchange: () => body.refresh() })),
+            w.c.length < 3 ? btn('Thêm màu', () => mix({ c: [...w.c, '#ffffff'] }), { ico: 'plus', kind: 'small' }) : btn('Bớt màu', () => mix({ c: w.c.slice(0, 2) }), { kind: 'small' })] : btn('Tự pha màu', () => setWall(structuredClone(lastMix || MIX)), { ico: 'plus', kind: 'small' })),
+          w.k === 'mix' ? [h('div', { class: 'look-row' }, h('span', {}, 'Kiểu đổ màu'), h('div', { class: 'pick wrap', role: 'group', 'aria-label': 'Kiểu đổ màu' }, [['line', 'Dải thẳng'], ['blend', 'Loang mềm']].map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String((w.s || 'line') === v), onclick: () => mix({ s: v }) }, t)))),
+            w.s === 'blend' ? null : h('label', { class: 'look-range' }, h('span', {}, 'Hướng'), h('input', { type: 'range', min: 0, max: 345, step: 15, value: w.a, oninput: (e) => { w.a = Number(e.target.value); e.target.nextSibling.textContent = `${w.a}°`; show(); } }), h('span', { class: 'num muted' }, `${w.a}°`)), btn('Bỏ nền tự pha', () => { lastMix = structuredClone(w); setWall({ k: 'mesh' }); }, { kind: 'small' })] : null),
         part('Bộ giao diện', true, h('div', { class: 'look-themes' }, lib('themes').map((t) => themeBtn(t.name, t.look, x_(`Xoá bộ ${t.name}`, () => { dropItem('themes', (z) => z.id === t.id); body.refresh(); }))), Object.entries(THEMES).map(([n, t]) => themeBtn(n, t))),
           h('form', { class: 'look-name', onsubmit: (e) => { e.preventDefault(); const n = name.value.trim(); if (!n) { name.focus(); return; } const s = get('settings'); (s.themes ??= []).unshift({ id: uid(), name: n, look: structuredClone(draft.l) }); save('settings'); body.refresh(); } }, name, h('button', { type: 'submit', class: 'btn small' }, 'Lưu thành bộ của tôi'))),
         part('Hình nền', true, h('div', { class: 'look-walls' }, h('button', { type: 'button', class: 'look-wall look-add', onclick: () => file.click() }, h('i', {}, icon('image')), h('span', {}, 'Ảnh của bạn')),
@@ -141,7 +181,7 @@ const Look = (() => {
           lib('stickers').length ? seg('Dùng', 'stick', [['icon', 'Có sẵn'], ['mine', 'Của tôi'], ['mix', 'Trộn cả hai']]) : null,
           h('div', { class: 'look-sticks' }, h('button', { type: 'button', class: 'look-stick add', onclick: () => stickFile.click() }, icon('plus'), h('small', {}, 'Thêm sticker')), lib('stickers').map((u) => h('span', { class: 'look-cell look-stick' }, Motion.sticker(u), x_('Xoá sticker này', () => { dropItem('stickers', (z) => z === u); set(lib('stickers').length ? {} : { stick: 'icon' }); })))),
           h('p', { class: 'muted' }, 'Nhận PNG nền trong, WEBP, GIF động và Lottie (.json).'), seg('Hạt bay', 'fx', [['', 'Tắt'], ...Object.entries(Motion.FX).map(([k, [t]]) => [k, t])])),
-        part('Thẻ, màu, chuyển động', false, range('Thẻ đặc hay trong', 'solid', 40, 100, 5, '%'), range('Bo góc', 'radius', 4, 32, 2, 'px'), seg('Chế độ tối', 'dark', [['off', 'Tắt'], ['on', 'Bật'], ['auto', 'Theo máy']]),
+        part('Thẻ, màu, chuyển động', false, range('Thẻ đặc hay trong', 'solid', 40, 100, 5, '%'), range('Bo góc', 'radius', 4, 32, 2, 'px'),
           seg('Chuyển động', 'motion', [['on', 'Sống động'], ['soft', 'Nhẹ'], ['off', 'Tắt'], ['auto', 'Theo máy']]), reduced.matches ? h('p', { class: 'muted' }, 'Máy bạn đang tắt hiệu ứng trong Windows. Planner vẫn chạy hiệu ứng, trừ khi chọn Tắt hoặc Theo máy.') : null,
           h('div', { class: 'look-hues' }, Object.entries(HUES).map(([n, v]) => h('button', { type: 'button', style: { '--h': v }, title: n, 'aria-label': `Màu ${n}`, 'aria-pressed': String(Math.round(hue) === v), onclick: () => set({ hue: v }) })))),
         part('Font', false, h('div', { class: 'look-themes' }, PAIRS.map(([n, head, font, hand]) => h('button', { type: 'button', class: 'look-font', 'aria-pressed': String(l.head === head && l.font === font && l.hand === hand), onclick: () => set({ head, font, hand }) }, h('b', { style: { fontFamily: famOf(head) } }, n), h('small', {}, `${FONTS[head][0]}${font === head ? '' : ` + ${FONTS[font][0]}`}`)))),
@@ -159,8 +199,9 @@ const Look = (() => {
       toast('Chưa lưu nên đã trả về giao diện cũ.', { label: 'Lưu cho trang này', run: () => { const { hue, ...x } = l, s = get('settings'); (s.looks ??= {})[sec] = x; if (hue != null) (s.hues ??= {})[sec] = hue; save('settings'); render(); } }); });
   }
   const parts = {};
-  for (const q of ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)']) matchMedia(q).addEventListener('change', () => drawn && apply(section()));
-  return { apply, open };
+  let lastMix = null;
+  for (const q of ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)']) matchMedia(q).addEventListener('change', () => { if (!drawn) return; apply(section()); document.querySelector('.flip')?.replaceWith(flipBtn()); });
+  return { apply, open, flipBtn };
 })();
 
 async function uploadLottie(file) {

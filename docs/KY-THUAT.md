@@ -68,7 +68,7 @@ Các file trong `public` dùng chung phạm vi toàn cục, nên thứ tự tron
 
 | Khoá | Nội dung |
 |---|---|
-| `settings` | Giao diện chung (`look`), giao diện từng trang (`looks`), màu, sticker, ảnh, font, cảm xúc tự tạo (`moods`), danh sách đã sửa (`custom`), mốc số (`nums`), gợi ý đã ẩn (`hidden`), hạn mức chung (`expenseLimit`) và riêng từng tháng (`limits`) |
+| `settings` | Giao diện chung (`look`), giao diện từng trang (`looks`), trong đó `dark` là off, on hoặc auto, `tone` là độ đậm nền, `wall: {k: 'mix', c, a, s}` là nền tự pha, màu, sticker, ảnh, font, cảm xúc tự tạo (`moods`), danh sách đã sửa (`custom`), mốc số (`nums`), gợi ý đã ẩn (`hidden`), hạn mức chung (`expenseLimit`) và riêng từng tháng (`limits`) |
 | `profile` | Tên, ngày giờ sinh, nơi sinh, giới tính |
 | `month/Y-M` | To-do, tâm trạng và bài nhật ký theo ngày. Việc có `at`, `len` (phút) là đã xếp giờ ở trang Lịch, `cal` là mã lịch (danh sách `cals` trong Tuỳ biến). `skip` là các chuỗi lặp đã bỏ ở ngày đó |
 | `repeat` | Quy tắc lặp của to-do. Lần lặp được tính khi xem, chỉ ghi vào `month` khi bạn tick, sửa hoặc dời |

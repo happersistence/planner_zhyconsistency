@@ -121,7 +121,7 @@ const Diary = (() => {
     pop.querySelector('button').focus({ preventScroll: true });
   }
   const chips = (mine, toggle) => (mine.length ? h('span', { class: 'dy-chips' }, mine.map((r) => h('button', { type: 'button', 'aria-label': `Bỏ ${r}`, onclick: () => toggle(r) }, r))) : null);
-  const smile = (what, mine, toggle, label) => h('button', { type: 'button', class: `dy-smile${label ? ' wide' : ''}`, 'aria-label': `Thả cảm xúc cho ${what}`, onclick: (e) => pickReact(e.currentTarget, mine, toggle) }, h('i', { 'aria-hidden': 'true' }, '☺'), label);
+  const smile = (what, mine, toggle, label) => h('button', { type: 'button', class: `dy-smile${label ? ' wide' : ''}`, 'aria-label': `${label ? `${label}: thả` : 'Thả'} cảm xúc cho ${what}`, onclick: (e) => pickReact(e.currentTarget, mine, toggle) }, h('i', { 'aria-hidden': 'true' }, '☺'), label);
   const flip = (list, r) => (list.includes(r) ? list.filter((x) => x !== r) : [...list, r]);
   const lineKey = (s) => `l:${s.trim().slice(0, 160)}`;
   /* Sửa bài: dòng đổi chữ mà vẫn ở chỗ cũ thì giữ cảm xúc đã thả */

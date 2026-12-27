@@ -54,3 +54,4 @@ input.cz-color:not([type=checkbox]) { width: 44px; height: 40px; flex: none; pad
 .gc-steps { margin: 0; padding-left: 22px; display: grid; gap: 5px; } .gc-steps a { color: var(--deep); font-weight: 600; } .gc-where { white-space: pre-line; overflow-wrap: anywhere; }
 .gc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } .gc-list button { display: flex; align-items: baseline; gap: 9px; width: 100%; padding: 4px 8px; border: 0; border-left: 4px solid var(--cal, var(--accent)); border-radius: 6px; background: none; color: inherit; text-align: left; } .gc-list button:hover { background: var(--tint); } .gc-list small { flex: none; min-width: 48px; color: var(--ink2); } .gc-list span { overflow-wrap: anywhere; min-width: 0; }
 .quest-next { margin-left: auto; }
+@media (min-width: 821px) and (max-width: 1500px) { body[data-section=schedule] .pagetools .swatch:not(.flip) { width: 38px; padding: 0; justify-content: center; gap: 0; font-size: 0; } }

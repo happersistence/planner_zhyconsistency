@@ -441,7 +441,7 @@ function render() {
     group.pages.length < 2 ? null : h('nav', { class: 'seg', 'aria-label': `Các trang trong nhóm ${group.name}` }, group.pages.map(([id, label]) => h('a', { href: `#/${id}`, 'aria-current': id === sec ? 'page' : null }, id === sec ? h('i', { class: 'pill segpill' }) : null, label))),
     h('div', { class: 'pagetitle' }, sec === 'home' ? PAGES.homeTitle() : h('h1', {}, SECTIONS[sec][0]),
       SECTIONS[sec][2] && periodPicker(SECTIONS[sec][2]), PAGES[sec].tools?.(),
-      h('div', { class: 'pagetools' }, h('button', { type: 'button', class: 'swatch', 'aria-label': 'Tuỳ biến', onclick: () => Custom.open(sec) }, icon('edit'), 'Tuỳ biến'),
+      h('div', { class: 'pagetools' }, Look.flipBtn(), h('button', { type: 'button', class: 'swatch', 'aria-label': 'Tuỳ biến', onclick: () => Custom.open(sec) }, icon('edit'), 'Tuỳ biến'),
         h('button', { type: 'button', class: 'swatch', 'aria-label': 'Giao diện', onclick: () => Look.open(sec) }, icon('image'), 'Giao diện'))));
   const warn = oldServer && h('p', { class: 'oldserver', role: 'alert' }, 'Planner vừa được cập nhật nhưng bản cũ vẫn chạy ngầm, nên thiếu tính năng mới. Đóng cửa sổ My Planner ở thanh taskbar, rồi mở lại start-planner.bat.');
   page.replaceChildren(...[warn, head, body].flat(9).filter((x) => x != null && x !== false));

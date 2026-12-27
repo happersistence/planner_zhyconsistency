@@ -158,6 +158,10 @@ Bấm **Giao diện** ở góc phải mỗi trang. Mọi thay đổi chỉ là x
 
 Đóng hộp mà chưa lưu thì planner trả về giao diện cũ.
 
+**Sáng và tối.** Nút mặt trăng, mặt trời cạnh tên trang đổi nền cho mọi trang ngay. Muốn đổi theo Windows hoặc điện thoại thì vào **Giao diện → Sáng, tối và nền màu** và chọn **Theo máy**.
+
+**Nền màu.** Cũng ở mục đó: kéo **Độ đậm màu nền** xuống để trang nhạt hơn, hoặc bấm **Tự pha màu** để chọn 2 hay 3 màu, đổ dải thẳng hoặc loang mềm. Màu tự pha quá tối thì planner phủ nhạt bớt ở chế độ sáng để chữ vẫn đọc được.
+
 ### Thêm hình, sticker, font
 
 | Loại | File nhận | Nên chọn | Tìm ở đâu |

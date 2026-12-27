@@ -93,3 +93,9 @@ body[data-motion=on] .tilt { transition: transform .18s ease-out, box-shadow .3s
 .dy-framebox { display: grid; justify-items: center; } .dy-frame { position: relative; max-height: 42dvh; border-radius: 14px; overflow: hidden; } .dy-frame > .fit-box { position: absolute; inset: 0; }
 @media (max-width: 1000px) { .month-tip { display: none; } }
 .lm-opts > p { grid-column: 1 / -1; } @media (max-width: 560px) { .dy-cover .row { top: 10px; bottom: auto; } }
+/* Nút sáng tối */
+.flip { width: 38px; padding: 0; justify-content: center; } .flip .art { width: 21px; height: 21px; } @media (max-width: 820px) { .flip { width: 42px; } }
+.dark :is(.fate-cc, .fate-day .num) { color: oklch(0.87 0.012 285); }
+.mini-day.today[aria-pressed=true] b { color: #fff; }
+@media (max-width: 560px) { .pagetools { gap: 2px; } .pagetools .swatch { width: 38px; margin-left: 0; } .pagetitle { column-gap: 6px; } .pagetitle h1 { font-size: 29px; } }
+.dark .cols-line span { background: var(--solid); color: var(--ink); }
