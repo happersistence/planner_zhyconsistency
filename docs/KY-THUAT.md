@@ -1,0 +1,181 @@
+# Tài liệu kỹ thuật
+
+[Về trang chính](../README.md)
+
+- [Tổng quan](#tổng-quan)
+- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+- [Dữ liệu](#dữ-liệu)
+- [API](#api)
+- [Lưu và gộp thay đổi](#lưu-và-gộp-thay-đổi)
+- [Bảo mật](#bảo-mật)
+- [Thêm một trang mới](#thêm-một-trang-mới)
+- [Phát triển và kiểm tra](#phát-triển-và-kiểm-tra)
+
+## Tổng quan
+
+Planner gồm một server Node.js trong một file và giao diện JavaScript thuần. Không có `npm install`, không có bước build. Thư viện ngoài đã nằm sẵn trong `public/vendor`.
+
+```mermaid
+flowchart LR
+  PC["Trình duyệt trên máy tính"] -->|"127.0.0.1:4321"| S["server.js"]
+  DT["Điện thoại cùng Wi-Fi"] -->|"cổng 4322, cần PIN"| S
+  S --> P["public/<br>giao diện"]
+  S --> J["planner.json"]
+  S --> U["uploads/"]
+  J -->|"mỗi ngày một bản"| B["backups/"]
+```
+
+| Biến môi trường | Mặc định | Ý nghĩa |
+|---|---|---|
+| `PORT` | `4321` | Cổng trên máy tính. Cổng cho điện thoại là `PORT + 1` |
+| `PLANNER_DATA` | `~/planner-data` | Thư mục dữ liệu |
+
+Tham số `--open` mở trình duyệt sau khi server chạy.
+
+## Cấu trúc thư mục
+
+```text
+server.js              server, API, sao lưu, chế độ Wi-Fi
+start-planner.bat      khởi động trên Windows
+public/
+├── index.html         danh sách file CSS và JS, nạp theo thứ tự
+├── core.js            hàm tạo giao diện, dữ liệu, điều hướng, hộp thoại
+├── look.js            hộp Giao diện, dọn file
+├── motion.js          hiệu ứng, hạt bay, sticker động
+├── money.js           tính toán tiền bạc, đọc câu ghi nhanh
+├── almanac.js         âm lịch, hoàng đạo, tứ trụ
+├── battu.js           phần luận của tứ trụ
+├── tuvi.js            lá số Tử vi
+├── astro.js           bản đồ sao phương Tây
+├── luan.js            ghép ba hệ thành lời luận
+├── tarot.js           78 lá bài, tarot-more.js là phần mở rộng
+├── icons.js           icon và bộ hình nền của từng trang
+├── pages/             mỗi file vẽ một hoặc vài trang
+├── css/, style.css    kiểu dáng
+└── fonts/, tarot/, vendor/
+```
+
+Các file trong `public` dùng chung phạm vi toàn cục, nên thứ tự trong `index.html` quan trọng.
+
+## Dữ liệu
+
+`planner.json` là một đối tượng, mỗi khoá là một **mục** được lưu độc lập:
+
+| Khoá | Nội dung |
+|---|---|
+| `settings` | Giao diện chung (`look`), giao diện từng trang (`looks`), màu, sticker, ảnh, font, cảm xúc tự tạo (`moods`) |
+| `profile` | Tên, ngày giờ sinh, nơi sinh, giới tính |
+| `month/Y-M` | To-do, tâm trạng và bài nhật ký theo ngày |
+| `overview/Y` | Ghi chú trên lịch năm |
+| `habit/Y`, `study/Y` | Thói quen, giờ học |
+| `goals/Y`, `vision/Y`, `quest/Y` | Mục tiêu, Vision Board, Side Quest |
+| `review/Y`, `review/Y-M` | Review năm và tuần; review tháng và ngày |
+| `expense/Y-M` | Thu chi trong tháng |
+| `money` | Ví, ngân sách, hoá đơn, khoản vay, hũ tiết kiệm, từ đã học |
+| `tarot/Y` | Lá mỗi ngày và các lần trải bài |
+| `content`, `syllabus` | Bảng tự do |
+
+`Y` là năm bốn chữ số, `M` là tháng không có số 0 ở đầu, ví dụ `month/2026-3`. Khoá phải khớp `^[a-z]+(\/[0-9]{4}(-[0-9]{1,2})?)?$`.
+
+Một bài nhật ký trong `month/Y-M` → `days[ngày].notes`:
+
+```json
+{
+  "id": "k3f9",
+  "at": "2026-12-27T08:10",
+  "title": "Cà phê sáng",
+  "text": "Viết xong kế hoạch tuần.",
+  "tags": ["bình yên"],
+  "photos": ["/uploads/43a3f762e1c1c07efbea.webp"],
+  "rx": { "post": ["💗"], "l:0": ["🔥"] },
+  "cms": [{ "id": "p01x", "at": "2026-12-27T21:00", "text": "Vui thật", "rx": [] }]
+}
+```
+
+`rx` chứa cảm xúc: `post` cho cả bài, `l:0` cho dòng đầu tiên. `cms` là bình luận.
+
+## API
+
+| Phương thức | Đường dẫn | Việc |
+|---|---|---|
+| `GET` | `/api/state` | Toàn bộ dữ liệu, `rev` và dấu của từng mục |
+| `GET` | `/api/rev` | Số phiên bản hiện tại, giao diện hỏi mỗi 4 giây |
+| `PUT` | `/api/doc/<khoá>` | Ghi một mục, tối đa 5 MB. Trả `409` kèm bản mới nếu mục đã bị sửa ở nơi khác |
+| `POST` | `/api/upload` | Tải file lên, tối đa 20 MB. Trả `{ "url": "/uploads/..." }` |
+| `GET` | `/api/uploads` | Danh sách file, dung lượng, thời gian |
+| `DELETE` | `/api/uploads/<tên>` | Xoá hẳn một file |
+| `PUT` | `/api/wifi` | Bật, tắt chế độ điện thoại, đổi PIN. Chỉ gọi được từ máy tính |
+| `POST` | `/api/quit` | Tắt server. Chỉ gọi được từ máy tính |
+| `POST` | `/api/login` | Đăng nhập bằng PIN. Chỉ có ở cổng điện thoại |
+
+Lỗi trả về dạng `{ "error": "..." }` với mã HTTP tương ứng.
+
+## Lưu và gộp thay đổi
+
+1. Trang sửa `db[khoá]` rồi gọi `save(khoá)`. Các lần sửa liền nhau được gom trong 350 ms.
+2. Yêu cầu `PUT` mang header `X-Base`, là dấu SHA-1 rút gọn của bản mà trang đang dựa vào.
+3. Dấu khớp thì server ghi vào file tạm rồi đổi tên, tránh để lại file dở dang.
+4. Dấu lệch thì server trả `409` kèm bản mới. Trang gộp ba bên (bản gốc, bản của mình, bản mới) rồi gửi lại.
+
+Danh sách có `id` được gộp theo từng phần tử, vì vậy **phần tử trong danh sách mới nên có `id: uid()`**. Nếu hai bên cùng sửa một giá trị, bản đang gửi được giữ.
+
+## Bảo mật
+
+- Server chính chỉ nghe ở `127.0.0.1`. Server cho điện thoại chỉ chạy khi được bật.
+- Mọi yêu cầu được kiểm tra `Host` và `Origin`, nên trang web khác không đọc hay ghi được dữ liệu.
+- Cổng điện thoại chỉ nhận địa chỉ mạng nội bộ. PIN có 6 số, sai 5 lần thì khoá 60 giây, mỗi đợt sau lâu gấp đôi, tối đa một giờ.
+- Phiên đăng nhập dùng cookie `HttpOnly`, `SameSite=Strict`. Server lưu bản băm của phiên, nhưng **mã PIN nằm dạng chữ thường** trong `wifi.json`.
+- File tải lên được nhận dạng bằng nội dung, đặt tên theo mã băm. Không nhận SVG hay HTML.
+- **Giới hạn:** chế độ điện thoại dùng HTTP không mã hoá, và `planner.json` không mã hoá trên ổ đĩa.
+
+## Thêm một trang mới
+
+Ví dụ trang `books`:
+
+1. Trong `public/core.js`, thêm vào `SECTIONS`: `books: ['Sách đã đọc', 230, 'year']`. Ba giá trị là tên, màu và bộ chọn thời gian (`null`, `'year'` hoặc `'month'`).
+2. Thêm `['books', 'Sách']` vào `pages` của một nhóm trong `GROUPS`.
+3. Trong `public/icons.js`, thêm `books` vào `SECTION_ART` với danh sách icon.
+4. Tạo `public/pages/books.js`:
+
+   ```js
+   'use strict';
+   PAGES.books = () => {
+     const key = `books/${ui.y}`, list = peek(key)?.items || [];
+     const add = () => {
+       get(key, () => ({ items: [] })).items.push({ id: uid(), name: 'Sách mới' });
+       save(key);
+       render();
+     };
+     return h('section', { class: 'card stack' },
+       h('ul', {}, list.map((b) => h('li', {}, b.name))),
+       btn('Thêm sách', add, { kind: 'primary' }));
+   };
+   ```
+5. Thêm thẻ `<script src="/pages/books.js"></script>` vào `index.html`, trước dòng gọi `boot()`.
+
+| Hàm trong `core.js` | Việc |
+|---|---|
+| `h(thẻ, thuộc tính, ...con)` | Tạo phần tử HTML |
+| `peek(khoá)`, `get(khoá, tạo)` | Đọc; đọc và tạo nếu chưa có |
+| `save(khoá)`, `render()` | Lưu; vẽ lại trang |
+| `live(hàm, lớp)` | Khối tự vẽ lại khi gọi `.refresh()` |
+| `dialog(tên, ...con)`, `toast(chữ, nút)` | Hộp thoại; thông báo |
+| `removeWithUndo(khoá, sửa, chữ)` | Xoá kèm nút Hoàn tác |
+
+## Phát triển và kiểm tra
+
+Dùng thư mục dữ liệu riêng để không đụng dữ liệu thật:
+
+```bat
+set PORT=5000
+set PLANNER_DATA=%TEMP%\planner-thu
+node server.js --open
+```
+
+```bash
+PORT=5000 PLANNER_DATA=/tmp/planner-thu node server.js --open
+```
+
+Sửa file trong `public` thì chỉ cần tải lại trang. Sửa `server.js` thì phải chạy lại server. Kiểm tra cú pháp bằng `node --check public/pages/books.js`.
+
+Repo chưa có bộ kiểm thử tự động. Trước khi đưa lên, nên thử tay: thêm, sửa, xoá, hoàn tác, tải lại trang, chế độ tối, khung rộng 375 px và dữ liệu trống.

@@ -1,47 +1,82 @@
-# planner_zhyconsistency
+# My Planner
 
-Planner cá nhân chạy trên localhost.
+Planner cá nhân chạy ngay trên máy tính của bạn: nhật ký, mục tiêu, thói quen, tiền bạc và vận mệnh trong một chỗ. Không cần tài khoản, không cần mạng, không cài thêm gói nào ngoài Node.js.
 
-## Chạy trên Windows
+![Trang Tổng quan](docs/anh/tong-quan.webp)
 
-1. Cài [Node.js](https://nodejs.org) bản LTS.
-2. Tải repo này về máy.
-3. Nhấp đúp `start-planner.bat` (hoặc chạy `node server.js` trong thư mục này).
-4. Mở http://localhost:4321
+## Bắt đầu nhanh
 
-`start-planner.bat`, `server.js` và thư mục `public` phải nằm cạnh nhau.
+**Windows**
 
-## Mở trên điện thoại
+1. Cài [Node.js](https://nodejs.org) bản LTS (từ 18 trở lên).
+2. Tải mã nguồn. Repo riêng tư nên máy cần đăng nhập GitHub.
 
-Bấm nút **Điện thoại** ở góc trái trên cùng, chọn **Bật**, rồi mở địa chỉ hiện ra trên
-điện thoại cùng Wi-Fi và nhập mã PIN. Chỉ bật ở mạng nhà.
+   ```bat
+   cd /d %USERPROFILE%\Documents
+   git clone https://github.com/happersistence/planner_zhyconsistency.git
+   ```
+3. Mở thư mục vừa tải, nhấp đúp `start-planner.bat`. Trình duyệt tự mở <http://localhost:4321>.
 
-## Dữ liệu
+**macOS, Linux**
 
-Dữ liệu nằm ở thư mục `planner-data` trong thư mục user của từng máy, không nằm
-trong repo. Các máy không tự đồng bộ dữ liệu với nhau.
+```bash
+node server.js --open
+```
 
-## Giao diện, tiền, tử vi
+**Cập nhật bản mới:** chạy `git pull`, mở lại `start-planner.bat`, rồi bấm `Ctrl+F5` trong trình duyệt. File này tự thay bản cũ đang chạy ngầm.
 
-- **Giao diện**: nút ở góc phải mỗi trang. Đổi bộ có sẵn, hình nền (cả ảnh của bạn), icon chìm, độ trong của thẻ, font, chế độ tối, màu từng nhóm.
-- **Sổ thu chi**: gõ như nhắn tin, ví dụ `cà phê 45k momo`, `đổ xăng 80k hôm qua`, `lương 15tr ck`. Bảng nhập theo ngày cũ nằm ở nút "Bảng tháng", số liệu cũ giữ nguyên.
-- **Tử vi, tứ trụ**: lập trên máy này từ ngày giờ sinh, không gửi đi đâu. An sao bằng [iztro](https://github.com/SylarLong/iztro) (MIT).
-- **Nhật ký**: mỗi ngày đăng nhiều bài, có giờ, ảnh, nhãn, bình luận và cảm xúc cho bài, từng dòng, từng bình luận. Bài hôm nay hiện ở Tổng quan và ở ô ngày của New Month Things.
-- **Hiệu ứng**: chuyển cảnh biến hình, icon nền và kính trong. Đổi mức hoặc tắt ở Giao diện, mục Chuyển động.
-- Các font trong `public/fonts` (trừ Inter): giấy phép SIL OFL, xem `public/fonts/OFL-LICENSE.txt`.
+## Có gì bên trong
 
-## Thêm hình, sticker, hiệu ứng của bạn
-
-Vào **Giao diện** (góc phải mỗi trang), thêm bằng nút trong từng mục rồi bấm **Tất cả trang** hoặc **Chỉ trang này** để lưu.
-
-| Loại | File nhận | Gợi ý |
+| Nhóm | Trang | Dùng để |
 |---|---|---|
-| Sticker | PNG hoặc WEBP nền trong, GIF, Lottie `.json` | khoảng 300 đến 500 px |
-| Hình nền | JPG, PNG, WEBP | ngang từ 1920 px, ít chi tiết ở giữa |
-| Font | TTF, OTF, WOFF2 | phải có dấu tiếng Việt |
+| **Hôm nay** | Tổng quan, Tháng, Năm | Xem việc, thói quen, giờ học và nhật ký trong ngày. Lịch tháng và lịch năm |
+| **Nhật ký** | Nhật ký | Đăng nhiều bài mỗi ngày, kèm ảnh, nhãn, bình luận, phổ cảm xúc |
+| **Mục tiêu** | Goals, Vision, Side Quest, Review | Đặt mục tiêu và nhìn lại theo ngày, tuần, tháng, năm |
+| **Rèn luyện** | Habit, Study, Syllabus, Content | Theo dõi thói quen, bấm giờ học, quản lý bài học và nội dung |
+| **Tiền** | Thu chi, Ngân sách, Ví và nợ, Mục tiêu, Cố vấn | Ghi chi tiêu như nhắn tin, đặt hạn mức, nhận gợi ý |
+| **Vận mệnh** | Luận giải, Hoàng đạo, Bản đồ sao, Tử vi, Tứ trụ, Tarot | Lập lá số Đông và Tây rồi đối chiếu |
 
-- **Dọn ảnh và file thừa** (cuối hộp Giao diện) xoá hẳn file khỏi máy, không lấy lại được.
-- **Chỉnh số tiền** ở Sổ thu chi: sửa số dư, ghi phần lệch, hoặc tính lại từ đầu.
-- **Luận giải Đông Tây** ghép Tử vi, Tứ trụ và bản đồ sao. Cần giờ sinh và nơi sinh để có cung mọc. Vị trí sao tính bằng
-  [Astronomy Engine](https://github.com/cosinekitty/astronomy) (MIT) ngay trên máy. Lời luận để tham khảo.
-- Sticker động chạy bằng [lottie-web](https://github.com/airbnb/lottie-web) (MIT).
+<table>
+  <tr>
+    <td><img src="docs/anh/nhat-ky.webp" alt="Nhật ký với phổ cảm xúc"></td>
+    <td><img src="docs/anh/co-van.webp" alt="Cố vấn tiền bạc"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/anh/luan-giai.webp" alt="Luận giải Đông Tây"></td>
+    <td><img src="docs/anh/giao-dien.webp" alt="Hộp Giao diện"></td>
+  </tr>
+</table>
+
+Dùng được trên điện thoại cùng Wi-Fi, có mã PIN:
+
+![Bốn trang trên điện thoại](docs/anh/dien-thoai.webp)
+
+## Tài liệu
+
+| Tài liệu | Nội dung |
+|---|---|
+| [Hướng dẫn sử dụng](docs/HUONG-DAN.md) | Cách dùng từng trang, đổi giao diện, mở trên điện thoại, sao lưu, xử lý lỗi |
+| [Kỹ thuật](docs/KY-THUAT.md) | Kiến trúc, dữ liệu, API, bảo mật, cách thêm trang mới |
+| [Phương pháp luận giải](docs/LUAN-GIAI.md) | Cách tính lá số, cách chấm điểm và giới hạn |
+
+## Dữ liệu và quyền riêng tư
+
+- Dữ liệu nằm ở thư mục `planner-data` trong thư mục người dùng, ví dụ `C:\Users\<tên>\planner-data`. Planner không gửi dữ liệu này lên Internet.
+- Mỗi máy có dữ liệu riêng. `git pull` chỉ cập nhật chương trình.
+- Trước lần lưu đầu tiên của mỗi ngày, planner chép một bản sao lưu vào `planner-data/backups` và giữ 30 bản gần nhất.
+- Thư mục `data-giahu` trong repo là bản chép dữ liệu cá nhân. **Giữ repo ở chế độ riêng tư.** Nếu muốn công khai, phải xoá thư mục này khỏi cả lịch sử git, vì xoá ở bản mới nhất vẫn xem lại được bản cũ.
+
+## Ghi nhận
+
+Mã của planner dùng Node.js và JavaScript thuần. Thành phần bên ngoài đã kèm sẵn trong repo:
+
+| Thành phần | Dùng cho | Giấy phép |
+|---|---|---|
+| [iztro](https://github.com/SylarLong/iztro) | An sao Tử vi | MIT |
+| [Astronomy Engine](https://github.com/cosinekitty/astronomy) | Vị trí hành tinh | MIT |
+| [lottie-web](https://github.com/airbnb/lottie-web) | Sticker động | MIT |
+| [Phosphor Icons](https://phosphoricons.com) | Icon | MIT |
+| Font trong `public/fonts` | Chữ | SIL OFL |
+| [Tranh Rider-Waite-Smith](https://commons.wikimedia.org/wiki/Category:Rider-Waite_tarot_deck) (1909) | 78 lá tarot | Phạm vi công cộng |
+
+Thuật toán âm lịch theo Hồ Ngọc Đức. Bản thân planner chưa chọn giấy phép, nên mặc định giữ mọi quyền.
