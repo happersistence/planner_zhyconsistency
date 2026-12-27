@@ -205,8 +205,50 @@
     editor.querySelector('.month-add').focus();
   }
 
+  /* Màn hình hẹp: lưới tháng gọn, bấm ngày nào thì ngày đó mở ra bên dưới. dayBox là ô ngày của bản rộng. */
+  const NARROW = matchMedia('(max-width: 1000px)');
+  NARROW.addEventListener('change', () => section() === 'month' && render());
+  let picked = null;
+  function compactMonth(y, m, { summary, events, dayBox }) {
+    const now = today();
+    if (picked?.y !== y || picked.m !== m) picked = { y, m, d: now.y === y && now.m === m ? now.d : 1 };
+    const marks = (d) => {
+      const x = peek(`month/${y}-${m}`)?.days?.[d], todos = (x?.todos || []).filter((t) => filled(t.text)), left = todos.filter((t) => !t.done).length;
+      return [todos.length && (left ? ['todo', `${left} to-do chưa xong`] : ['done', 'to-do đã xong hết']), filled(events[`${m}-${d}`]) && ['event', 'có sự kiện'], filled(x?.diary) && ['diary', 'có diary']].filter(Boolean);
+    };
+    const cell = (d) => {
+      const w = dow(y, m, d), al = Almanac.lunar(d, m, y);
+      const b = h('button', { type: 'button', class: `mini-day${w % 6 === 0 ? ' weekend' : ''}${isToday(y, m, d) ? ' today' : ''}`, onclick: () => pick(d) });
+      b.refresh = () => {
+        const ms = marks(d);
+        b.setAttribute('aria-label', [`${WEEKDAYS[w]} ${d}/${m}${isToday(y, m, d) ? ', hôm nay' : ''}`, `âm lịch ${al.d}/${al.m}`, ...ms.map(([, t]) => t)].join(', '));
+        b.setAttribute('aria-pressed', String(picked.d === d));
+        b.replaceChildren(h('b', {}, d), h('small', {}, al.d === 1 ? `1/${al.m}` : al.d), h('span', { class: 'mini-marks' }, ms.map(([k]) => h('i', { class: k }))));
+      };
+      b.refresh();
+      return b;
+    };
+    const cells = Array.from({ length: daysIn(y, m) }, (_, i) => cell(i + 1));
+    const panel = live(() => dayBox(picked.d, () => cells[picked.d - 1].refresh()), 'mini-panel');
+    const pick = (d) => {
+      const old = picked.d;
+      picked.d = d;
+      cells[old - 1].refresh(); cells[d - 1].refresh();
+      panel.refresh(); growAll(panel);
+    };
+    return [
+      h('div', { class: 'month-top' }, summary, btn('Hôm nay', () => { picked = { ...now }; goto('month', now.y, now.m); }, { kind: 'small' })),
+      h('div', { class: 'mini-layout' },
+        h('section', { class: 'card mini-month', 'aria-label': `Lịch tháng ${m}` },
+          h('div', { class: 'mini-grid' }, [1, 2, 3, 4, 5, 6, 0].map((w) => h('div', { class: 'month-dow', 'aria-hidden': 'true' }, DOW[w])),
+            Array.from({ length: (dow(y, m, 1) + 6) % 7 }, () => h('div')), cells),
+          h('p', { class: 'mini-key', 'aria-hidden': 'true' }, [['todo', 'to-do'], ['done', 'xong hết'], ['event', 'sự kiện'], ['diary', 'diary']].map(([k, t]) => h('span', {}, h('i', { class: k }), t)))),
+        panel),
+    ];
+  }
+
   PAGES.month = () => {
-    const { y, m } = ui, key = `month/${y}-${m}`, now = today();
+    const { y, m } = ui, key = `month/${y}-${m}`;
     const events = peek(`overview/${y}`) || {}, birth = Fate.chart();
 
     const summary = live(() => {
@@ -217,7 +259,7 @@
         progress(done, todos.length, { label: 'To-do đã xong trong tháng' })];
     }, 'month-sum');
 
-    const dayBox = (d) => {
+    const dayBox = (d, changed = () => {}) => {
       const w = dow(y, m, d), event = events[`${m}-${d}`], isNow = isToday(y, m, d);
       const expand = iconBtn('expand', `Mở rộng ngày ${d}/${m}`, () => openDay(y, m, d, {
         onchange: () => summary.refresh(),
@@ -234,11 +276,13 @@
         Fate.chip(y, m, d, birth),
         filled(event) && h('button', { type: 'button', class: 'month-event', title: `${event}\n(mở Yearly Overview)`, onclick: () => goto('overview', y) }, h('span', {}, event)),
         dayEditor(y, m, d, {
-          onchange: () => summary.refresh(),
+          onchange: () => { summary.refresh(); changed(); },
           notify: (msg, run) => { toast(msg, { label: 'Hoàn tác', run }); undoKey = key; },
         }));
       return box;
     };
+
+    if (NARROW.matches) return compactMonth(y, m, { summary, events, dayBox });
 
     const grid = h('div', { class: 'month-grid' },
       [1, 2, 3, 4, 5, 6, 0].map((w) => h('div', { class: 'month-dow', 'aria-hidden': 'true' }, DOW[w])),
@@ -246,11 +290,7 @@
       Array.from({ length: daysIn(y, m) }, (_, i) => dayBox(i + 1)));
 
     return [
-      h('div', { class: 'month-top' }, summary, now.y === y && now.m === m && btn('Hôm nay', () => {
-        const box = grid.querySelector('.today');
-        box.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-        box.focus({ preventScroll: true });
-      }, { kind: 'small month-now' })),
+      h('div', { class: 'month-top' }, summary),
       grid,
     ];
   };
