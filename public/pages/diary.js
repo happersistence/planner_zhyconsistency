@@ -123,7 +123,7 @@ const Diary = (() => {
   }
 
   const avatar = () => { const s = peek('settings') || {}, name = peek('profile')?.name?.trim(); return h('span', { class: 'dy-ava', 'aria-hidden': 'true' }, s.avatar ? h('img', { src: s.avatar, alt: '' }) : name ? name.split(/\s+/).at(-1)[0].toUpperCase() : icon('edit')); };
-  async function addPhotos(files) { const out = []; for (const f of files) { const u = await uploadImage(f, 1800); if (u) out.push(u); } return out; }
+  async function addPhotos(files) { const out = []; for (const f of files) { const u = await uploadImage(f, 2560); if (u) out.push(u); } return out; }
   const fileInput = (run) => { const f = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: async () => { const fs = [...f.files]; f.value = ''; run(await addPhotos(fs)); } }); return f; };
   const tagPick = (now, toggle) => { const el = live(() => { const mine = now(), list = [...new Set([...TAGS, ...(peek('settings')?.diaryTags || []), ...mine])];
     return [list.map((t) => h('button', { type: 'button', class: 'm-cat', 'aria-pressed': String(mine.includes(t)), onclick: () => { toggle(t); el.refresh(); } }, t)),
@@ -148,7 +148,7 @@ const Diary = (() => {
     return h('div', { class: 'dy-compose' }, avatar(), h('div', {}, text, extra, file));
   }
 
-  function photoView(u, p, id, refresh) { const d = dialog('Ảnh', h('img', { src: u, alt: '', class: 'dy-big' }), h('footer', {}, btn('Bỏ ảnh', () => { d.close(); removeWithUndo(keyOf(p.y, p.m), () => edit(p, id, (n) => { n.photos = n.photos.filter((x) => x !== u); }), 'Đã bỏ ảnh'); }, { kind: 'm-del' }), btn('Dùng làm ảnh bìa', () => { get('settings').diaryCover = u; save('settings'); d.close(); render(); }), btn('Đóng', () => d.close()))); d.classList.add('t-dialog'); }
+  function photoView(u, p, id, refresh) { const d = dialog('Ảnh', h('img', { src: u, alt: '', class: 'dy-big' }), h('footer', {}, btn('Bỏ ảnh', () => { d.close(); removeWithUndo(keyOf(p.y, p.m), () => edit(p, id, (n) => { n.photos = n.photos.filter((x) => x !== u); }), 'Đã bỏ ảnh'); }, { kind: 'm-del' }), btn('Chỉnh khung', () => { d.close(); Fit.edit(u, 4 / 3); }), btn('Dùng làm ảnh bìa', () => { get('settings').diaryCover = u; save('settings'); d.close(); render(); }), btn('Đóng', () => d.close()))); d.classList.add('t-dialog'); }
 
   function editPost(p, id) {
     const n = notesOf(entry(p.y, p.m, p.d)).find((x) => x.id === id), before = n.text || '';
@@ -218,9 +218,9 @@ const Diary = (() => {
   const born = (id) => { render(); const el = postEl(id); if (el && !still()) el.animate([{ opacity: 0, transform: 'translateY(-26px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3, 1.4, .5, 1)' }); };
 
   function cover() {
-    const u = peek('settings')?.diaryCover, f = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => { const v = await uploadImage(f.files[0], 2400); if (v) { get('settings').diaryCover = v; save('settings'); render(); } } });
-    return h('div', { class: `dy-cover${u ? '' : ' plain'}`, style: u ? { backgroundImage: `url("${u}")` } : {} }, u ? null : SECTION_ART.diary.map((n, i) => art(n, '', `left:${4 + i * 17}%;top:${i % 2 ? 38 : -8}%;width:${i % 2 ? 90 : 120}px;rotate:${i % 2 ? 12 : -10}deg`)),
-      h('span', { class: 'row' }, btn(u ? 'Đổi ảnh bìa' : 'Thêm ảnh bìa', () => f.click(), { ico: 'image', kind: 'small' }), u && btn('Bỏ', () => { delete get('settings').diaryCover; save('settings'); render(); }, { kind: 'small' })), f);
+    const u = peek('settings')?.diaryCover, f = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => { const v = await uploadImage(f.files[0], SHARP); if (v) { get('settings').diaryCover = v; save('settings'); render(); } } });
+    return h('div', { class: `dy-cover${u ? '' : ' plain'}`, }, u ? Fit.cover(u) : SECTION_ART.diary.map((n, i) => art(n, '', `left:${4 + i * 17}%;top:${i % 2 ? 38 : -8}%;width:${i % 2 ? 90 : 120}px;rotate:${i % 2 ? 12 : -10}deg`)),
+      h('span', { class: 'row' }, btn(u ? 'Đổi ảnh bìa' : 'Thêm ảnh bìa', () => f.click(), { ico: 'image', kind: 'small' }), u && btn('Chỉnh khung', () => { const b = document.querySelector('.dy-cover'); Fit.edit(u, b.clientWidth / b.clientHeight, { zoom: true }); }, { kind: 'small' }), u && btn('Bỏ', () => { delete get('settings').diaryCover; save('settings'); render(); }, { kind: 'small' })), f);
   }
   function miniCal(p) {
     const { y, m } = ui;

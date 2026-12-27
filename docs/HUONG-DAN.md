@@ -125,6 +125,19 @@ Bấm **Giao diện** ở góc phải mỗi trang. Mọi thay đổi chỉ là x
 
 Mỗi file tối đa 20 MB, Lottie tối đa 4 MB. Xem giấy phép của tài nguyên trước khi dùng.
 
+### Ảnh tự canh khung
+
+Ảnh thêm vào planner tự được canh vào phần nổi bật nhất (người, vật chính), rồi canh lại khi đổi cỡ màn hình. Chưa ưng thì bấm nút chỉnh, kéo ảnh tới chỗ muốn thấy rồi **Lưu**. Nút **Tự động** trả về cách canh ban đầu.
+
+| Ảnh | Chỉnh ở đâu |
+|---|---|
+| Bìa Nhật ký | **Chỉnh khung** trên ảnh bìa, có phóng to |
+| Hình nền | **Giao diện → Hình nền → Chỉnh khung ảnh**, có phóng to. **Cách hiện ảnh** chọn Tự canh, Phủ kín hoặc Trọn ảnh |
+| Ảnh trong bài nhật ký | Bấm vào ảnh, chọn **Chỉnh khung** |
+| Vision, Side Quest | Sửa ô, chọn **Chỉnh khung** dưới ảnh |
+
+Ảnh bìa và hình nền giữ nguyên file gốc tới 3840 px, to hơn mới thu về 4K. Ảnh gốc không bị cắt, chỉ phần hiện ra thay đổi.
+
 ### Chuyển động
 
 Vào mục **Thẻ, màu, chuyển động** rồi chọn **Sống động**, **Nhẹ**, **Tắt** hoặc **Theo máy**. Máy chạy giật thì chọn **Nhẹ**. Hạt bay chỉnh ở mục **Sticker và hạt bay**.

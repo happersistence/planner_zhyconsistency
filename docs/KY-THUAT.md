@@ -41,6 +41,7 @@ public/
 ├── index.html         danh sách file CSS và JS, nạp theo thứ tự
 ├── core.js            hàm tạo giao diện, dữ liệu, điều hướng, hộp thoại
 ├── look.js            hộp Giao diện, dọn file
+├── fit.js             tự canh ảnh vào khung, hộp Chỉnh khung
 ├── motion.js          hiệu ứng, hạt bay, sticker động
 ├── money.js           tính toán tiền bạc, đọc câu ghi nhanh
 ├── almanac.js         âm lịch, hoàng đạo, tứ trụ

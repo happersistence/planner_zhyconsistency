@@ -248,6 +248,8 @@ function dialog(title, ...body) {
 }
 
 /* ---------- Ảnh ---------- */
+/* Ảnh lớn cho bìa và hình nền: vừa cỡ thì gửi nguyên file gốc, không nén lại; to quá mới thu về 4K */
+const SHARP = 3840;
 async function uploadImage(file, size = 1400) {
   if (!file || !file.type.startsWith('image/')) { toast('File này không phải ảnh.'); return null; }
   try {
@@ -256,10 +258,13 @@ async function uploadImage(file, size = 1400) {
     const top = file.type === 'image/webp' || file.type === 'image/png' ? new TextDecoder('latin1').decode(await file.slice(0, 4096).arrayBuffer()) : '';
     if (file.type !== 'image/gif' && !/ANIM|acTL/.test(top)) {
       const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-      const k = Math.min(1, size / Math.max(bmp.width, bmp.height));
+      const k = Math.min(1, size / Math.max(bmp.width, bmp.height)), sharp = size >= SHARP;
+      if (!(sharp && k === 1 && file.size < 15e6 && /^image\/(jpeg|png|webp)$/.test(file.type))) {
       const c = h('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-      blob = (await new Promise((ok) => c.toBlob(ok, 'image/webp', 0.86))) || file;
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, c.width, c.height);
+      blob = (await new Promise((ok) => c.toBlob(ok, 'image/webp', sharp ? 0.95 : 0.88))) || file;
+      }
+      bmp.close();
     }
     const r = await fetch('/api/upload', { method: 'POST', body: blob });
     const j = await r.json();
@@ -271,9 +276,9 @@ async function uploadImage(file, size = 1400) {
   }
 }
 /* Hộp sửa một ô có chữ và hình. cell = {text, img}. onsave({text, img}) */
-function editCell(title, cell, onsave, { placeholder = 'Viết gì đó' } = {}) {
+function editCell(title, cell, onsave, { placeholder = 'Viết gì đó', ratio = 4 / 3 } = {}) {
   let img = cell.img || '';
-  const preview = live(() => (img ? [h('img', { src: img, alt: '' }), btn('Bỏ hình', () => { img = ''; preview.refresh(); }, { ico: 'trash', kind: 'small' })]
+  const preview = live(() => (img ? [h('img', { src: img, alt: '' }), btn('Chỉnh khung', () => Fit.edit(img, ratio), { ico: 'image', kind: 'small' }), btn('Bỏ hình', () => { img = ''; preview.refresh(); }, { ico: 'trash', kind: 'small' })]
     : h('p', {}, 'Kéo thả hình vào đây, dán bằng Ctrl+V, hoặc chọn file.')), 'drop');
   const take = async (file) => { if (!file) return; const u = await uploadImage(file); if (u) { img = u; preview.refresh(); } };
   const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { take(file.files[0]); file.value = ''; } });

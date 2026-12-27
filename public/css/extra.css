@@ -56,3 +56,9 @@ body[data-motion=on] .tilt { transition: transform .18s ease-out, box-shadow .3s
 .seg { overflow-x: auto; scrollbar-width: none; } .seg::-webkit-scrollbar { display: none; } .pagehead .seg:has(a:nth-child(5)) { width: min(100%, 660px); }
 @media (max-width: 860px) { .na-top, .ad-theory { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .seg:has(a:nth-child(5)) a { padding: 8px 13px; flex: 1 0 auto; } .ad-health { grid-template-columns: minmax(0, 1fr); } .ad-parts { grid-template-columns: minmax(0, 1fr); } .ad-rows label { grid-template-columns: 40px minmax(0, 1fr) 124px; } .rv-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rv-below button { grid-template-columns: minmax(0, 1fr); gap: 1px; } .lu-end > p { font-size: 16px; } .lu-end > p:first-of-type { font-size: 18px; } .lu-year small { font-size: 10.5px; } .dy-own { flex-wrap: wrap; } .look-foot { margin: 0 -18px calc(-22px - env(safe-area-inset-bottom)); padding: 8px 18px calc(12px + env(safe-area-inset-bottom)); } .look-foot .muted { width: 100%; } .dy-face { width: 56px; height: 56px; font-size: 34px; } .dy-spec { gap: 12px; } }
+
+/* Ảnh tự canh khung */
+.fit-box { position: relative; overflow: hidden; } .dy-cover > .fit-box { position: absolute; inset: 0; } .wall.fit-box { position: absolute; } .dy-cover:not(.plain) { height: clamp(170px, 20vw, 250px); }
+.fit-back { display: none; } .whole > img { position: absolute; max-width: none; } .whole > .fit-back { display: block; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(38px) saturate(1.15); transform: scale(1.18); }
+.fit-edit { width: 100%; margin: 0 auto; border-radius: 18px; background: var(--field); cursor: grab; touch-action: none; user-select: none; } .fit-edit:active { cursor: grabbing; } .fit-dialog { width: min(760px, calc(100vw - 24px)); }
+@media (max-width: 560px) { .dy-cover:not(.plain) { height: 140px; } }

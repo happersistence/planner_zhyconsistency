@@ -76,7 +76,7 @@
         store(v); refresh(a);
         // Ô vừa bị xoá trống thì nút sửa biến mất, trả focus về ô
         setTimeout(() => { if (document.activeElement === document.body && main.isConnected) main.focus({ preventScroll: true }); });
-      }, { placeholder: kind === 'goal' ? 'Một mục tiêu nhỏ' : kind === 'area' ? 'Tên lĩnh vực' : 'Chủ đề của năm' });
+      }, { placeholder: kind === 'goal' ? 'Một mục tiêu nhỏ' : kind === 'area' ? 'Tên lĩnh vực' : 'Chủ đề của năm', ratio: 1 });
 
       const main = h('button', { type: 'button', class: 'vision-main', onclick: () => {
         const c = data();

@@ -76,7 +76,7 @@ const Look = (() => {
     shown = now;
     const bg = bgOf(w);
     scene.replaceChildren(
-      ...(bg ? [h('div', { class: 'wall', style: { background: bg, filter: w.k === 'img' && l.blur ? `blur(${l.blur}px)` : '' } })] : []),
+      ...(w.k === 'img' ? [Fit.wall(w, l.blur)] : bg ? [h('div', { class: 'wall', style: { background: bg } })] : []),
       ...(w.k === 'img' ? [h('div', { class: 'wash', style: { opacity: l.wash / 100 } })] : []),
       ...(l.icons ? [doodles(sec, l)] : []));
     Motion.particles(scene, Motion.on() ? l.fx : '');
@@ -114,7 +114,7 @@ const Look = (() => {
     const keepAll = () => undoable('Đã lưu cho tất cả trang.', (s) => { const { hue, ...l } = draft.l; s.look = l; delete s.looks; if (hue != null) s.hues = Object.fromEntries(Object.keys(SECTIONS).map((k) => [k, hue])); });
     const picker = (accept, run) => { const f = h('input', { type: 'file', accept, multiple: true, hidden: true, onchange: async () => { const fs = [...f.files]; f.value = ''; await run(fs); } }); return f; };
     const add = (key, u, max) => { const s = get('settings'); s[key] = [u, ...lib(key).filter((x) => x !== u)].slice(0, max); save('settings'); };
-    const file = picker('image/*', async (fs) => { for (const f of fs) { const u = await uploadImage(f, 2400); if (u) { add('photos', u, 24); setWall({ k: 'img', url: u }); } } });
+    const file = picker('image/*', async (fs) => { for (const f of fs) { const u = await uploadImage(f, SHARP); if (u) { add('photos', u, 24); setWall({ k: 'img', url: u }); } } });
     const stickFile = picker('image/*,.json', async (fs) => { let n = 0; for (const f of fs) { const u = /\.json$/i.test(f.name) ? await uploadLottie(f) : await uploadImage(f, 400); if (u) { add('stickers', u, 40); n++; } } if (n) set({ stick: draft.l.stick === 'icon' ? 'mine' : draft.l.stick, icons: draft.l.icons || 2 }); });
     const fontFile = picker('.ttf,.otf,.woff,.woff2', async (fs) => { const u = await uploadFont(fs[0]); if (u) set(role === 'all' ? { font: u, head: '', hand: '' } : { [role]: u }); });
     const range = (label, key, min, max, step, unit, fmt = (v) => v) => {
@@ -125,7 +125,7 @@ const Look = (() => {
     const part = (title, open_, ...kids) => { const el = h('details', { class: 'look-part', open: parts[title] ?? open_, ontoggle: () => { parts[title] = el.open; } }, h('summary', {}, title), h('div', { class: 'stack' }, ...kids)); return el; };
     const body = live(() => {
       const l = draft.l, w = l.wall, core = ({ hue, ...x }) => x, hue = l.hue ?? hueOf(sec);
-      const wallBtn = (x, name, del) => h('span', { class: 'look-cell' }, h('button', { type: 'button', class: 'look-wall', 'aria-pressed': String(same(x, w)), 'aria-label': `Hình nền ${name}`, onclick: () => setWall(x) },
+      const wallBtn = (x, name, del) => h('span', { class: 'look-cell' }, h('button', { type: 'button', class: 'look-wall', 'aria-pressed': String(x.k === 'img' ? x.url === w.url : same(x, w)), 'aria-label': `Hình nền ${name}`, onclick: () => { if (x.k !== 'img' || x.url !== w.url) setWall(x); } },
         h('i', { style: { background: bgOf(x) || 'linear-gradient(120deg, oklch(0.93 0.05 var(--h)), oklch(0.87 0.09 var(--h)) 60%, oklch(0.88 0.08 calc(var(--h) + 40)))' } }), h('span', {}, name)), del);
       const themeBtn = (name, t, del) => { const x = { ...BASE, ...t }; return h('span', { class: 'look-cell' }, h('button', { type: 'button', class: `look-theme${x.dark === 'on' ? ' night' : ''}`, 'aria-pressed': String(same(core(x), core(l))), style: { background: bgOf(x.wall) && bgOf(x.wall) !== 'none' ? bgOf(x.wall) : 'var(--mid)' }, onclick: () => { const h_ = t.hue ?? l.hue; draft.l = { ...x }; if (h_ != null) draft.l.hue = h_; set({}); } },
         h('span', { style: { fontFamily: famOf(x.head || x.font), borderRadius: `${x.radius / 2}px`, '--op': `${x.solid}%` } }, name)), del); };
@@ -135,7 +135,8 @@ const Look = (() => {
           h('form', { class: 'look-name', onsubmit: (e) => { e.preventDefault(); const n = name.value.trim(); if (!n) { name.focus(); return; } const s = get('settings'); (s.themes ??= []).unshift({ id: uid(), name: n, look: structuredClone(draft.l) }); save('settings'); body.refresh(); } }, name, h('button', { type: 'submit', class: 'btn small' }, 'Lưu thành bộ của tôi'))),
         part('Hình nền', true, h('div', { class: 'look-walls' }, h('button', { type: 'button', class: 'look-wall look-add', onclick: () => file.click() }, h('i', {}, icon('image')), h('span', {}, 'Ảnh của bạn')),
           lib('photos').map((u, i) => wallBtn({ k: 'img', url: u }, `Ảnh ${i + 1}`, x_(`Xoá ảnh ${i + 1}`, () => { dropItem('photos', (z) => z === u); if (w.url === u) setWall({ k: 'mesh' }); else body.refresh(); }))), Object.entries(WALLS).map(([k, [n]]) => wallBtn({ k }, n))),
-          w.k === 'img' && [range('Phủ nhạt ảnh', 'wash', 0, 85, 5, '%'), range('Làm mờ ảnh', 'blur', 0, 30, 2, 'px')]),
+          w.k === 'img' && [h('div', { class: 'look-row' }, h('span', {}, 'Cách hiện ảnh'), h('div', { class: 'pick wrap', role: 'group', 'aria-label': 'Cách hiện ảnh' }, [['', 'Tự canh'], ['cover', 'Phủ kín'], ['whole', 'Trọn ảnh']].map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String((w.x != null ? 'cover' : w.fit || '') === v), onclick: () => setWall({ k: 'img', url: w.url, ...(v && { fit: v }) }) }, t))),
+              btn('Chỉnh khung ảnh', () => Fit.adjust(w.url, innerWidth / innerHeight, w.x == null ? null : w, (p) => setWall({ k: 'img', url: w.url, ...(p ? { fit: 'cover', ...p } : {}) }), { zoom: true }), { ico: 'image', kind: 'small' })), range('Phủ nhạt ảnh', 'wash', 0, 85, 5, '%'), range('Làm mờ ảnh', 'blur', 0, 30, 2, 'px')]),
         part('Sticker và hạt bay', true, seg('Độ rõ sticker', 'icons', [[0, 'Tắt'], [1, 'Nhẹ'], [2, 'Vừa'], [3, 'Rõ']]), seg('Màu', 'tint', [['white', 'Trắng doodle'], ['color', 'Theo màu trang']]), range('Cỡ sticker', 'size', 0.6, 2.4, 0.1, '%', (v) => Math.round(v * 100)),
           lib('stickers').length ? seg('Dùng', 'stick', [['icon', 'Có sẵn'], ['mine', 'Của tôi'], ['mix', 'Trộn cả hai']]) : null,
           h('div', { class: 'look-sticks' }, h('button', { type: 'button', class: 'look-stick add', onclick: () => stickFile.click() }, icon('plus'), h('small', {}, 'Thêm sticker')), lib('stickers').map((u) => h('span', { class: 'look-cell look-stick' }, Motion.sticker(u), x_('Xoá sticker này', () => { dropItem('stickers', (z) => z === u); set(lib('stickers').length ? {} : { stick: 'icon' }); })))),
@@ -186,7 +187,7 @@ const Storage_ = (() => {
       const list = rows.filter((f) => picked.has(f.name)), used = list.filter((f) => f.at.length).length;
       const c = dialog('Xoá hẳn các file này?', h('p', {}, `${list.length} file, ${mb(sum(list.map((f) => f.size)))}. ${used ? `${used} file đang được dùng, ảnh ở các chỗ đó cũng mất. ` : ''}Không lấy lại được.`), h('footer', {}, btn('Huỷ', () => c.close()), btn('Xoá hẳn', async () => {
         c.close(); let gone = 0;
-        for (const f of list) { try { const r = await fetch(`/api/uploads/${f.name}`, { method: 'DELETE' }); if (!r.ok) continue; gone += f.size; f.at.forEach((k) => { scrub(db[k], f.url); save(k); }); rows.splice(rows.indexOf(f), 1); picked.delete(f.name); } catch { break; } }
+        for (const f of list) { try { const r = await fetch(`/api/uploads/${f.name}`, { method: 'DELETE' }); if (!r.ok) continue; gone += f.size; f.at.forEach((k) => { scrub(db[k], f.url); save(k); }); Fit.forget(f.url); rows.splice(rows.indexOf(f), 1); picked.delete(f.name); } catch { break; } }
         body.refresh(); render(); toast(`Đã xoá, nhẹ bớt ${mb(gone)}.`);
       }, { kind: 'primary' })));
     };
