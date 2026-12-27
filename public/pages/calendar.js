@@ -80,12 +80,14 @@
   function dayEditor(y, m, d, { onchange, notify }) {
     const key = `month/${y}-${m}`, at = `${d}/${m}`;
     const p = { y, m, d };
-    let list = Todos.of(y, m, d).map((t) => ({ ...t }));
+    let list = Todos.of(y, m, d).filter((t) => !Todos.apart(t)).map((t) => ({ ...t }));
     const skip = new Set(Todos.skipOf(p));                       // chuỗi lặp đã bỏ ở ngày này
 
     const commit = () => {
       // Lần lặp chưa đụng tới (virt) thì không ghi; xoá trống chữ của một lần lặp là bỏ lần đó
-      Todos.put(p, list.filter((t) => filled(t.text) && !t.virt), [...skip, ...list.filter((t) => t.rep && !filled(t.text)).map((t) => t.rep)]);
+      // Việc chỉ thuộc trang Lịch không nằm trong list nên phải ghi lại kèm theo
+      const apart = Todos.of(y, m, d).filter((t) => Todos.apart(t) && !t.virt);
+      Todos.put(p, [...list.filter((t) => filled(t.text) && !t.virt), ...apart], [...skip, ...list.filter((t) => t.rep && !filled(t.text)).map((t) => t.rep)]);
       save(key);
       onchange();
     };
@@ -166,7 +168,7 @@
           li.classList.toggle('done', t.done);
           commit();
         } }),
-        text, iconBtn('trash', 'Xoá to-do', () => remove(i), { kind: 'month-del' }));
+        Todos.badge(p, t), text, iconBtn('trash', 'Xoá to-do', () => remove(i), { kind: 'month-del' }));
       return li;
     };
 
@@ -209,12 +211,13 @@
   const NARROW = matchMedia('(max-width: 1000px)');
   NARROW.addEventListener('change', () => section() === 'month' && render());
   let picked = null;
-  const repeats = () => btn(`↻ Lặp lại${Todos.rules().length ? ` (${Todos.rules().length})` : ''}`, Todos.listAll, { kind: 'small' });
+  const inMonth = (t) => filled(t.text) && !Todos.apart(t);
+  const repeats = () => btn(`↻ Lặp lại${Todos.rules().some(inMonth) ? ` (${Todos.rules().filter(inMonth).length})` : ''}`, Todos.listAll, { kind: 'small' });
   function compactMonth(y, m, { summary, events, dayBox }) {
     const now = today();
     if (picked?.y !== y || picked.m !== m) picked = { y, m, d: now.y === y && now.m === m ? now.d : 1 };
     const marks = (d) => {
-      const x = peek(`month/${y}-${m}`)?.days?.[d], todos = Todos.of(y, m, d).filter((t) => filled(t.text)), left = todos.filter((t) => !t.done).length;
+      const x = peek(`month/${y}-${m}`)?.days?.[d], todos = Todos.of(y, m, d).filter(inMonth), left = todos.filter((t) => !t.done).length;
       return [todos.length && (left ? ['todo', `${left} to-do chưa xong`] : ['done', 'to-do đã xong hết']), filled(events[`${m}-${d}`]) && ['event', 'có sự kiện'], x && Diary.written(x) && ['diary', 'có nhật ký']].filter(Boolean);
     };
     const cell = (d) => {
@@ -253,7 +256,7 @@
     const events = peek(`overview/${y}`) || {}, birth = Fate.chart();
 
     const summary = live(() => {
-      const todos = Array.from({ length: daysIn(y, m) }, (_, i) => Todos.of(y, m, i + 1)).flat().filter((t) => filled(t.text));
+      const todos = Array.from({ length: daysIn(y, m) }, (_, i) => Todos.of(y, m, i + 1)).flat().filter(inMonth);
       const done = todos.filter((t) => t.done).length;
       if (!todos.length) return h('p', { class: 'muted' }, 'Tháng này chưa có to-do nào.');
       return [h('p', {}, h('strong', { class: 'num' }, `${done}/${todos.length}`), ` to-do đã xong (${pct(done, todos.length)}%)`),
@@ -291,7 +294,7 @@
       Array.from({ length: daysIn(y, m) }, (_, i) => dayBox(i + 1)));
 
     return [
-      h('div', { class: 'month-top' }, summary, h('div', { class: 'row' }, h('span', { class: 'muted month-tip' }, 'Kéo ⠿ để dời việc, bấm ⠿ để đặt lặp lại'), repeats())),
+      h('div', { class: 'month-top' }, summary, h('div', { class: 'row' }, h('span', { class: 'muted month-tip' }, 'Kéo ⠿ để dời việc, bấm ⠿ để đặt giờ, lặp lại'), repeats())),
       grid,
     ];
   };

@@ -57,6 +57,8 @@
 .study-form label span { font-size: 13px; color: var(--ink2); }
 .study-form input { width: 100%; }
 .study-form .wide { grid-column: span 2; }
+.study-form .walk-note { grid-column: 1 / -1; }
+.study-goal.walk-goal input { width: 96px; }
 .study-form label:nth-of-type(4) { grid-column: 1 / -1; }
 .study-form .btn { grid-column: 1 / -1; justify-self: start; }
 .study-err { grid-column: 1 / -1; color: var(--bad); font-weight: 500; }

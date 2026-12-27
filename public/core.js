@@ -123,6 +123,8 @@ function merge(mine, old, theirs) {
     else if (same(m, o)) { if (t === undefined) delete mine[k]; else mine[k] = t; }
   }
 }
+/* Báo ngay cho các tab khác của trình duyệt này; máy khác thì tự hỏi mỗi 4 giây */
+const peers = window.BroadcastChannel ? new BroadcastChannel('planner') : null;
 const dirty = new Set();
 let saveTimer = null;
 let saving = false;
@@ -167,7 +169,7 @@ async function flush(leaving = false) {
         if (ok.rev === rev + 1) rev = ok.rev;
         if (ok.tag) tags[key] = ok.tag;
         base[key] = body;
-        saveFailed = false;
+        saveFailed = false; peers?.postMessage(0);
       } catch (e) { dirty.add(key); saveFailed = true; break; }
     }
   } finally { saving = false; }
@@ -216,19 +218,19 @@ const HUES = { 'Hồng': 355, 'San hô': 25, 'Cam': 52, 'Vàng': 85, 'Chanh': 11
 
 /* id: [tên, hue mặc định, chọn thời gian: null|'year'|'month'] */
 const SECTIONS = {
-  home: ['Home', 355, null], month: ['New Month Things', 355, 'month'], overview: ['Yearly Overview', 355, 'year'],
+  home: ['Home', 355, null], month: ['New Month Things', 355, 'month'], schedule: ['Lịch theo giờ', 355, null], overview: ['Yearly Overview', 355, 'year'],
   diary: ['Nhật ký', 75, 'month'],
-  goals: ['Yearly Goals', 40, 'year'], vision: ['Vision Board', 40, 'year'], quest: ['Side Quest of the Year', 40, 'year'], review: ['Review', 40, null],
-  habit: ['Habit Tracker', 230, 'month'], study: ['Study Time Tracker', 230, 'month'], syllabus: ['Syllabus Adjustment', 230, null], content: ['Content', 230, null],
+  goals: ['Yearly Goals', 40, 'year'], vision: ['Vision Board', 40, 'year'], quest: ['Side Quest of the Year', 40, 'year'], top: ['Top of the Year', 40, 'year'], review: ['Review', 40, null],
+  habit: ['Habit Tracker', 230, 'month'], study: ['Study Time Tracker', 230, 'month'], walk: ['Jogging', 230, 'month'], syllabus: ['Syllabus Adjustment', 230, null], content: ['Content', 230, null],
   expense: ['Sổ thu chi', 155, 'month'], budget: ['Ngân sách và hoá đơn', 155, 'month'], wallet: ['Ví và vay nợ', 155, null], advice: ['Cố vấn tiền bạc', 155, 'month'], finance: ['Financial Goals', 155, 'year'],
   luan: ['Luận giải Đông Tây', 300, null], natal: ['Bản đồ sao', 300, null], almanac: ['Lịch Hoàng Đạo', 300, 'month'], tuvi: ['Lá số Tử Vi', 300, null], tutru: ['Tứ Trụ Bát Tự', 300, null], tarot: ['Tarot', 300, 'month'],
 };
 /* 6 nhóm trên thanh tab: tên, icon, các trang [id, nhãn ngắn trên thanh phân đoạn] */
 const GROUPS = [
-  { id: 'today', name: 'Hôm nay', art: 'house-line', pages: [['home', 'Tổng quan'], ['month', 'Tháng'], ['overview', 'Năm']] },
+  { id: 'today', name: 'Hôm nay', art: 'house-line', pages: [['home', 'Tổng quan'], ['month', 'Tháng'], ['schedule', 'Lịch'], ['overview', 'Năm']] },
   { id: 'diary', name: 'Nhật ký', art: 'notebook', pages: [['diary', 'Nhật ký']] },
-  { id: 'goal', name: 'Mục tiêu', art: 'target', pages: [['goals', 'Goals'], ['vision', 'Vision'], ['quest', 'Side Quest'], ['review', 'Review']] },
-  { id: 'train', name: 'Rèn luyện', art: 'check-circle', pages: [['habit', 'Habit'], ['study', 'Study'], ['syllabus', 'Syllabus'], ['content', 'Content']] },
+  { id: 'goal', name: 'Mục tiêu', art: 'target', pages: [['goals', 'Goals'], ['vision', 'Vision'], ['quest', 'Side Quest'], ['top', 'Top'], ['review', 'Review']] },
+  { id: 'train', name: 'Rèn luyện', art: 'check-circle', pages: [['habit', 'Habit'], ['study', 'Study'], ['walk', 'Jogging'], ['syllabus', 'Syllabus'], ['content', 'Content']] },
   { id: 'money', name: 'Tiền', art: 'wallet', pages: [['expense', 'Thu chi'], ['budget', 'Ngân sách'], ['wallet', 'Ví, nợ'], ['finance', 'Mục tiêu'], ['advice', 'Cố vấn']] },
   { id: 'fate', name: 'Vận mệnh', art: 'yin-yang', pages: [['luan', 'Luận giải'], ['almanac', 'Hoàng đạo'], ['natal', 'Bản đồ sao'], ['tuvi', 'Tử vi'], ['tutru', 'Tứ trụ'], ['tarot', 'Tarot']] },
 ];
@@ -438,7 +440,7 @@ function render() {
   const head = h('header', { class: 'pagehead' },
     group.pages.length < 2 ? null : h('nav', { class: 'seg', 'aria-label': `Các trang trong nhóm ${group.name}` }, group.pages.map(([id, label]) => h('a', { href: `#/${id}`, 'aria-current': id === sec ? 'page' : null }, id === sec ? h('i', { class: 'pill segpill' }) : null, label))),
     h('div', { class: 'pagetitle' }, sec === 'home' ? PAGES.homeTitle() : h('h1', {}, SECTIONS[sec][0]),
-      SECTIONS[sec][2] && periodPicker(SECTIONS[sec][2]),
+      SECTIONS[sec][2] && periodPicker(SECTIONS[sec][2]), PAGES[sec].tools?.(),
       h('div', { class: 'pagetools' }, h('button', { type: 'button', class: 'swatch', 'aria-label': 'Tuỳ biến', onclick: () => Custom.open(sec) }, icon('edit'), 'Tuỳ biến'),
         h('button', { type: 'button', class: 'swatch', 'aria-label': 'Giao diện', onclick: () => Look.open(sec) }, icon('image'), 'Giao diện'))));
   const warn = oldServer && h('p', { class: 'oldserver', role: 'alert' }, 'Planner vừa được cập nhật nhưng bản cũ vẫn chạy ngầm, nên thiếu tính năng mới. Đóng cửa sổ My Planner ở thanh taskbar, rồi mở lại start-planner.bat.');
@@ -527,6 +529,7 @@ async function boot() {
     } catch (e) { /* server tắt: lần lưu tới sẽ báo */ } finally { asking = false; }
   };
   document.addEventListener('visibilitychange', sync);
+  if (peers) peers.onmessage = sync;
   setInterval(sync, 4000);
   render();
 }

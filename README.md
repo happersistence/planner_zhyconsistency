@@ -29,10 +29,10 @@ node server.js --open
 
 | Nhóm | Trang | Dùng để |
 |---|---|---|
-| **Hôm nay** | Tổng quan, Tháng, Năm | Xem việc, thói quen, giờ học và nhật ký trong ngày. Lịch tháng và lịch năm |
+| **Hôm nay** | Tổng quan, Tháng, Lịch, Năm | Xem việc, thói quen, giờ học và nhật ký trong ngày. Lịch tháng và lịch năm |
 | **Nhật ký** | Nhật ký | Đăng nhiều bài mỗi ngày, kèm ảnh, nhãn, bình luận, phổ cảm xúc |
-| **Mục tiêu** | Goals, Vision, Side Quest, Review | Đặt mục tiêu và nhìn lại theo ngày, tuần, tháng, năm |
-| **Rèn luyện** | Habit, Study, Syllabus, Content | Theo dõi thói quen, bấm giờ học, quản lý bài học và nội dung |
+| **Mục tiêu** | Goals, Vision, Side Quest, Top, Review | Đặt mục tiêu và nhìn lại theo ngày, tuần, tháng, năm |
+| **Rèn luyện** | Habit, Study, Jogging, Syllabus, Content | Theo dõi thói quen, bấm giờ học, ghi số km jogging, quản lý bài học và nội dung |
 | **Tiền** | Thu chi, Ngân sách, Ví và nợ, Mục tiêu, Cố vấn | Ghi chi tiêu như nhắn tin, đặt hạn mức, nhận gợi ý |
 | **Vận mệnh** | Luận giải, Hoàng đạo, Bản đồ sao, Tử vi, Tứ trụ, Tarot | Lập lá số Đông và Tây rồi đối chiếu |
 

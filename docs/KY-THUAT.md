@@ -68,11 +68,13 @@ Các file trong `public` dùng chung phạm vi toàn cục, nên thứ tự tron
 |---|---|
 | `settings` | Giao diện chung (`look`), giao diện từng trang (`looks`), màu, sticker, ảnh, font, cảm xúc tự tạo (`moods`), danh sách đã sửa (`custom`), mốc số (`nums`), gợi ý đã ẩn (`hidden`), hạn mức chung (`expenseLimit`) và riêng từng tháng (`limits`) |
 | `profile` | Tên, ngày giờ sinh, nơi sinh, giới tính |
-| `month/Y-M` | To-do, tâm trạng và bài nhật ký theo ngày. `skip` là các chuỗi lặp đã bỏ ở ngày đó |
+| `month/Y-M` | To-do, tâm trạng và bài nhật ký theo ngày. Việc có `at`, `len` (phút) là đã xếp giờ ở trang Lịch, `cal` là mã lịch (danh sách `cals` trong Tuỳ biến). `skip` là các chuỗi lặp đã bỏ ở ngày đó |
 | `repeat` | Quy tắc lặp của to-do. Lần lặp được tính khi xem, chỉ ghi vào `month` khi bạn tick, sửa hoặc dời |
 | `overview/Y` | Ghi chú trên lịch năm |
 | `habit/Y`, `study/Y` | Thói quen, giờ học |
+| `walk/Y` | Jogging: `goal` (km cả năm), `logs` gồm `{id, m, d, km, note}` |
 | `goals/Y`, `vision/Y`, `quest/Y` | Mục tiêu, Vision Board, Side Quest |
+| `top/Y` | Top of the Year: mỗi khung một danh sách, thứ tự trong danh sách là hạng |
 | `review/Y`, `review/Y-M` | Review năm và tuần; review tháng và ngày |
 | `expense/Y-M` | Thu chi trong tháng |
 | `money` | Ví, ngân sách, hoá đơn, khoản vay, hũ tiết kiệm, từ đã học |

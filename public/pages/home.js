@@ -18,7 +18,7 @@
     const key = `month/${y}-${m}`;
     const todosNow = () => Todos.of(y, m, d);
     const todos = live(() => (todosNow().length ? h('ul', { class: 'home-list' }, todosNow().map((t) => h('li', {}, h('label', {},
-      h('input', { type: 'checkbox', checked: !!t.done, onchange: (e) => Todos.tick({ y, m, d }, t, e.target.checked) }), h('span', {}, t.text || '(trống)')), Todos.grip({ y, m, d }, t))))
+      h('input', { type: 'checkbox', checked: !!t.done, onchange: (e) => Todos.tick({ y, m, d }, t, e.target.checked) }), h('span', {}, t.text || '(trống)')), Todos.badge({ y, m, d }, t), Todos.grip({ y, m, d }, t))))
       : h('p', { class: 'muted' }, 'Hôm nay chưa có việc nào.')));
     const field = h('input', { type: 'text', placeholder: 'Thêm việc cho hôm nay', 'aria-label': 'Thêm việc cho hôm nay' });
     const add = h('form', { class: 'home-add', onsubmit: (e) => {

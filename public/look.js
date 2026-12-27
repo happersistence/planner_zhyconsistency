@@ -172,7 +172,7 @@ async function uploadLottie(file) {
 /* ---------- Dọn dẹp: mọi ảnh, font, sticker đã tải lên ---------- */
 const Storage_ = (() => {
   const mb = (n) => (n > 1e6 ? `${(n / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
-  const PLACE = { month: 'Nhật ký', settings: 'Giao diện', vision: 'Vision Board', quest: 'Side Quest', content: 'Content', goals: 'Goals', money: 'Tiền', profile: 'Hồ sơ' };
+  const PLACE = { month: 'Nhật ký', settings: 'Giao diện', vision: 'Vision Board', quest: 'Side Quest', top: 'Top of the Year', content: 'Content', goals: 'Goals', money: 'Tiền', profile: 'Hồ sơ' };
   const usedIn = (u) => Object.keys(db).filter((k) => JSON.stringify(db[k] ?? null).includes(u));
   /* Gỡ mọi chỗ trỏ tới file đã xoá */
   function scrub(x, u) {

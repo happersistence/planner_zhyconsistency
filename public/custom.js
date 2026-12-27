@@ -25,10 +25,11 @@ const Custom = (() => {
       if (type === 'select') { const opts = extra(); return h('select', { 'aria-label': aria, onchange: (e) => set(opts.find(([v]) => String(v) === e.target.value)[0]) }, opts.map(([v, t]) => h('option', { value: v, selected: v === x[k] }, t))); }
       if (type === 'long') return h('textarea', { rows: 2, 'aria-label': aria, placeholder: extra || '', value: x[k] || '', oninput: (e) => set(e.target.value) });
       if (type === 'num') return h('input', { type: 'number', min: extra?.[0] ?? 0, max: extra?.[1] ?? 100, 'aria-label': aria, value: x[k] ?? 0, onchange: (e) => { const v = clamp(Number(e.target.value) || 0, extra?.[0] ?? 0, extra?.[1] ?? 100); e.target.value = v; set(v); } });
+      if (type === 'color') return h('input', { type: 'color', class: 'cz-color', title: 'Chọn màu', 'aria-label': aria, value: x[k] || '#888888', oninput: (e) => set(e.target.value) });
       if (type === 'money') return moneyInput(x[k] || null, set, { label: aria, placeholder: 'Để trống' });
       return h('input', { type: 'text', class: type === 'icon' ? 'cz-icon' : null, 'aria-label': aria, placeholder: type === 'icon' ? '🙂' : extra || '', maxlength: type === 'icon' ? 12 : null, autocomplete: 'off', value: x[k] || '', oninput: (e) => set(e.target.value) });
     };
-    const inline = d.cols.filter(([k, , t]) => k === 'name' || t === 'icon'), more = d.cols.filter((c) => !inline.includes(c));
+    const inline = d.cols.filter(([k, , t]) => k === 'name' || t === 'icon' || t === 'color'), more = d.cols.filter((c) => !inline.includes(c));
     const move = (x, n) => { const seen = xs.filter((z) => !z.hide), to = seen[seen.indexOf(x) + n]; if (!to) return; xs = xs.filter((z) => z !== x); xs.splice(xs.indexOf(to) + (n > 0 ? 1 : 0), 0, x); commit(); box.refresh(); box.querySelector(`[data-id="${x.id}"] .cz-move`)?.focus(); };
     const box = live(() => { const on = xs.filter((x) => !x.hide), off = xs.filter((x) => x.hide);
       return [on.length ? h('ul', { class: 'cz-list' }, on.map((x, i) => h('li', { 'data-id': x.id },
@@ -41,7 +42,7 @@ const Custom = (() => {
       off.length ? h('details', { class: 'cz-off' }, h('summary', {}, `Đã bỏ (${off.length})`), h('div', { class: 'm-cats' }, off.map((x) => h('button', { type: 'button', class: 'm-cat', 'aria-label': `Lấy lại ${x.name}`, onclick: () => { delete x.hide; commit(); box.refresh(); } }, x.icon ? h('i', {}, x.icon) : null, x.name, ' ↩')))) : null]; }, 'stack');
     const dlg = dialog(d.title, d.hint && h('p', { class: 'muted' }, d.hint), box, h('footer', { class: 'cz-foot' },
       btn('Về mặc định', () => { const before = xs; xs = [...base.map((b) => structuredClone(b)), ...(d.keep ? xs.filter(isOwn) : [])]; const s = get('settings'); if (d.keep && xs.length > base.length) commit(); else { delete s.custom?.[id]; save('settings'); } box.refresh(); toast('Đã về danh sách gốc.', { label: 'Hoàn tác', run: () => { xs = before; commit(); box.refresh(); } }); }),
-      d.closed ? null : btn('Thêm', () => { const x = { id: uid(), name: '', ...d.blank?.() }; fresh = x.id; xs.push(x); commit(); box.refresh(); const f = box.querySelector(`[data-id="${x.id}"] .cz-row input:not(.cz-icon)`); f.scrollIntoView({ block: 'center' }); f.focus(); }, { ico: 'plus' }),
+      d.closed ? null : btn('Thêm', () => { const x = { id: uid(), name: '', ...d.blank?.() }; fresh = x.id; xs.push(x); commit(); box.refresh(); const f = box.querySelector(`[data-id="${x.id}"] .cz-row input:not(.cz-icon, .cz-color)`); f.scrollIntoView({ block: 'center' }); f.focus(); }, { ico: 'plus' }),
       btn('Xong', () => dlg.close(), { kind: 'primary' })));
     dlg.classList.add('cz-dialog');
     dlg.addEventListener('close', () => {

@@ -28,6 +28,12 @@
   - **Lặp lại:** bấm ⠿, chọn mỗi ngày, cách ngày, thứ 2 tới thứ 6, các thứ trong tuần, hằng tháng, hằng năm hoặc **Tuỳ chỉnh** (mỗi N ngày, tuần, tháng, năm). Đặt được ngày kết thúc hoặc số lần.
   - Việc lặp có dấu ↻. Đánh dấu xong, dời hay gõ sửa chỉ áp dụng cho ngày đó. Đổi tên hoặc cách lặp trong hộp thì áp dụng từ ngày đó về sau. Khi xoá, chọn chỉ ngày này, từ ngày này về sau, hoặc cả chuỗi.
   - Nút **↻ Lặp lại** ở đầu trang liệt kê mọi việc đang lặp.
+- **Lịch** xếp việc theo giờ, xem một ngày hoặc cả tuần từ Thứ 2 đến CN. **Cả ngày** thu khung giờ cho vừa màn hình, **Phóng to** để dễ kéo từng 15 phút. Việc chưa gắn lịch riêng thì ở đây và ở trang Tháng là một: thêm, sửa, tick, xoá bên này thì bên kia đổi theo.
+  - Kéo việc từ hàng **Chưa xếp giờ** vào khung giờ. Kéo tiếp để đổi giờ hoặc ngày, kéo mép dưới để đổi độ dài, kéo lên hàng trên để bỏ giờ.
+  - Bấm hoặc kéo trên chỗ trống để thêm việc mới. Việc mới xếp giờ được gợi ý dài 1 tiếng rưỡi, đổi được trong ô Kết thúc. Trên điện thoại thì chạm vào việc rồi chọn giờ.
+  - Kéo một việc lặp thì chỉ đổi lần đó. Đổi giờ trong hộp sửa thì áp dụng từ ngày đó về sau.
+  - **Lịch riêng theo màu:** có sẵn Atlanta, Sự kiện, Dạy học, Daily Routine. Bấm **Tạo, sửa lịch** để thêm lịch, đổi tên, chọn màu. Bấm vào một việc rồi chọn lịch cho nó. Bấm tên lịch ở đầu trang để ẩn hoặc hiện. Việc đã gắn lịch chỉ hiện ở trang Lịch và trang Hôm nay, không hiện ở trang Tháng.
+  - Đây là lịch riêng của planner, không nối với tài khoản Google.
 - **Năm** hiện cả 12 tháng, dùng để đánh dấu ngày đáng nhớ.
 
 ## Nhật ký
@@ -47,12 +53,14 @@ Mỗi bài có thể bình luận và thả cảm xúc. Nút hình thùng rác t
 - **Goals:** mục tiêu năm, chia thành các bước nhỏ.
 - **Vision:** bảng 9 × 9 ô, một mục tiêu lớn ở giữa toả ra 8 nhánh.
 - **Side Quest:** những việc muốn thử trong năm, có thể gắn ảnh.
+- **Top:** bảng xếp hạng của năm, có sẵn Top Songs, Top Movies, Top Videos. Gõ tên rồi Enter để thêm nhanh, bấm vào mục để thêm ảnh bìa, link, ghi chú, đổi hạng hoặc xoá. Thêm khung khác trong nút **Tuỳ biến**.
 - **Review:** chọn **Ngày**, **Tuần**, **Tháng** hoặc **Năm**. Số liệu về việc, thói quen, giờ học, tiền và tâm trạng được gom sẵn, bạn chỉ viết phần cảm nhận. Review lớn hiện lại các review nhỏ bên trong.
 
 ## Rèn luyện
 
 - **Habit:** đánh dấu thói quen mỗi ngày, xem tỷ lệ theo tháng và năm. Chỉ tính những ngày đã qua.
 - **Study:** **Bấm giờ** khi học hoặc **Ghi giờ học** sau đó.
+- **Jogging:** chọn ngày, gõ số km (ví dụ 3,5) rồi **Ghi lại**. Một ngày ghi được nhiều lần. Trang tự cộng theo ngày, tuần (thứ 2 đến chủ nhật), tháng, năm và vẽ biểu đồ cho từng loại. Có thể đặt mục tiêu km cho cả năm.
 - **Syllabus, Content:** bảng tự do, thêm, xoá và đổi chỗ cột được.
 
 ## Tiền
@@ -169,7 +177,7 @@ Mỗi file tối đa 20 MB, Lottie tối đa 4 MB. Xem giấy phép của tài n
 | Bìa Nhật ký | **Chỉnh khung** trên ảnh bìa, có phóng to |
 | Hình nền | **Giao diện → Hình nền → Chỉnh khung ảnh**, có phóng to. **Cách hiện ảnh** chọn Tự canh, Phủ kín hoặc Trọn ảnh |
 | Ảnh trong bài nhật ký | Bấm vào ảnh, chọn **Chỉnh khung** |
-| Vision, Side Quest | Sửa ô, chọn **Chỉnh khung** dưới ảnh |
+| Vision, Side Quest, Top | Sửa ô, chọn **Chỉnh khung** dưới ảnh |
 
 Ảnh bìa và hình nền giữ nguyên file gốc tới 3840 px, to hơn mới thu về 4K. Ảnh gốc không bị cắt, chỉ phần hiện ra thay đổi.
 

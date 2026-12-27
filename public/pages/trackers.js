@@ -1,4 +1,4 @@
-/* Habit Tracker và Study Time Tracker. */
+/* Habit Tracker, Study Time Tracker và Jogging. */
 {
   const dayName = (y, m, d) => `${DOW[dow(y, m, d)]} ${d}/${m}`;
   const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
@@ -391,5 +391,137 @@
       h('div', { class: 'study-pair' }, studyTimer(all), studyForm(y, m, all)),
       h('div', { class: 'study-pair' }, charts),
       h('section', { class: 'card stack' }, h('h2', {}, `Đã học trong tháng ${m}`), list));
+  };
+
+  /* ================= JOGGING ================= */
+  let walkDraft = {};                   // chữ đang gõ trong form, giữ lại khi trang vẽ lại
+  const walkDoc = (y) => {
+    const doc = get(`walk/${y}`, () => ({ goal: null, logs: [] }));
+    doc.logs ??= [];
+    return doc;
+  };
+  const round2 = (n) => Math.round(n * 100) / 100;
+  /* m, d bỏ trống: cộng cả năm, cả tháng */
+  const walkKm = (y, m, d) => round2(sum((peek(`walk/${y}`)?.logs || []).filter((l) => (m == null || l.m === m) && (d == null || l.d === d)).map((l) => l.km)));
+  const kmNum = (n) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+  const km = (n) => `${kmNum(n)} km`;
+  const kmTop = (xs) => { const t = Math.max(...xs, 0); return [2, 4, 6, 10, 20, 40, 60, 100, 200, 400, 600, 1000, 2000].find((v) => v >= t) || Math.ceil(t / 1000) * 1000; };
+  const ymd = (x) => [x.getFullYear(), x.getMonth() + 1, x.getDate()];
+  /* Tuần từ thứ 2 đến chủ nhật có chứa ngày này. Tuần vắt qua năm mới vẫn cộng đủ 7 ngày. */
+  function walkWeek(y, m, d) {
+    const back = (dow(y, m, d) + 6) % 7, days = range(7).map((i) => ymd(new Date(y, m - 1, d - back + i - 1)));
+    const [a, b] = [days[0], days[6]];
+    return { days, km: round2(sum(days.map((x) => walkKm(...x)))), now: days.some((x) => isToday(...x)), future: isFuture(...a), name: `${a[2]}/${a[1]} - ${b[2]}/${b[1]}` };
+  }
+
+  function walkStats(y, m) {
+    const t = today(), week = walkWeek(t.y, t.m, t.d), n = new Set((peek(`walk/${y}`)?.logs || []).filter((l) => l.m === m).map((l) => l.d)).size;
+    return [
+      stat('Hôm nay', km(walkKm(t.y, t.m, t.d))),
+      stat('Tuần này', km(week.km), week.name),
+      stat(`Tháng ${m}/${y}`, km(walkKm(y, m)), n ? `${n} ngày có chạy` : null),
+      stat(`Cả năm ${y}`, km(walkKm(y))),
+    ];
+  }
+
+  function walkCharts(y, m) {
+    const card = (title, wide, items, opt) => h('section', { class: `card stack${wide ? ' habit-wide' : ''}` }, h('h2', {}, title), columns(items, { max: kmTop(items.map((x) => x.value)), fmt: kmNum, label: `${title}, tính bằng km`, ...opt }));
+    const said = (v, future) => (v ? km(v) : future ? 'chưa tới' : 'chưa chạy');
+    const weeks = [];
+    for (let i = 1; ; i += 7) {
+      const w = walkWeek(...ymd(new Date(y, 0, i)));
+      if (w.days[0][0] > y) break;
+      weeks.push(w);
+    }
+    const years = range(5).map((i) => Math.max(y, today().y) - 5 + i);
+    return [
+      card(`Mỗi ngày, tháng ${m}/${y}`, true, range(daysIn(y, m)).map((d) => { const v = walkKm(y, m, d); return { label: dayTick(y, m, d), value: v, now: isToday(y, m, d), tip: `${dayName(y, m, d)}: ${said(v, isFuture(y, m, d))}` }; }), { every: 5 }),
+      // Nhãn tháng đặt ở tuần có ngày 1
+      card(`Mỗi tuần, năm ${y}`, true, weeks.map((w) => { const first = w.days.find((x) => x[0] === y && x[2] === 1); return { label: first ? `T${first[1]}` : '', value: w.km, now: w.now, tip: `Tuần ${w.name}: ${said(w.km, w.future)}` }; }), {}),
+      card(`Mỗi tháng, năm ${y}`, false, range(12).map((mm) => { const v = walkKm(y, mm); return { label: `T${mm}`, value: v, now: isNowMonth(y, mm), tip: `Tháng ${mm}: ${said(v, isFuture(y, mm, 1))}` }; }), {}),
+      card('Mỗi năm', false, years.map((yy) => { const v = walkKm(yy); return { label: yy, value: v, now: yy === today().y, tip: `Năm ${yy}: ${said(v, yy > today().y)}` }; }), {}),
+    ];
+  }
+
+  function walkList(y, m) {
+    const logs = (peek(`walk/${y}`)?.logs || []).filter((l) => l.m === m).reverse();
+    const days = [...new Set(logs.map((l) => l.d))].sort((a, b) => b - a);
+    if (!days.length) return h('p', { class: 'empty' }, `Tháng ${m} chưa ghi lần jogging nào.`);
+    return days.map((d) => h('section', { class: 'study-day' },
+      h('header', {}, h('h3', {}, dayName(y, m, d)), h('strong', { class: 'num' }, km(walkKm(y, m, d)))),
+      h('ul', {}, logs.filter((l) => l.d === d).map((l) => h('li', {},
+        h('span', { class: l.note ? '' : 'muted' }, l.note || 'Jogging'), h('span', { class: 'num' }, km(l.km)),
+        iconBtn('trash', `Xoá ${km(l.km)}, ${dayName(y, m, d)}`, () => removeWithUndo(`walk/${y}`, () => {
+          const doc = walkDoc(y);
+          doc.logs = doc.logs.filter((x) => x.id !== l.id);
+        }, `Đã xoá ${km(l.km)} của ${dayName(y, m, d)}`)))))));
+  }
+
+  function walkForm(y, m, onlog) {
+    const t = today(), view = `${y}-${m}`;
+    if (walkDraft.view !== view) walkDraft = { ...walkDraft, view, date: null };
+    const err = h('p', { class: 'study-err', id: 'walk-err', role: 'alert' });
+    const say = (msg, el) => { err.textContent = msg; el.focus(); };
+    const input = (name, props) => {
+      const el = h('input', { name, 'aria-describedby': 'walk-err', autocomplete: 'off', value: walkDraft[name] || '', oninput: () => { walkDraft[name] = el.value; err.textContent = ''; }, ...props });
+      return el;
+    };
+    const date = input('date', { type: 'date', max: iso(t.y, t.m, t.d), min: '2000-01-01', value: walkDraft.date || (isNowMonth(y, m) || isFuture(y, m, 1) ? iso(t.y, t.m, t.d) : iso(y, m, 1)) });
+    const dist = input('km', { inputmode: 'decimal', placeholder: '3,5' });
+    const note = input('note', { placeholder: 'Không bắt buộc', maxlength: 200 });
+    const submit = (e) => {
+      e.preventDefault();
+      const [yy, mo, d] = date.value.split('-').map(Number);
+      if (!d || yy < 2000 || yy > 2100) return say('Chọn ngày jogging.', date);
+      if (isFuture(yy, mo, d)) return say('Ngày này chưa tới.', date);
+      const n = parseNum(dist.value), v = round2(n || 0);
+      if (Number.isNaN(n)) return say('Số km chưa đúng. Thử gõ như 3 hoặc 3,5.', dist);
+      if (v <= 0) return say('Nhập số km đã chạy.', dist);
+      if (walkKm(yy, mo, d) + v > 200) return say('Một ngày quá 200 km. Kiểm tra lại số km.', dist);
+      walkDoc(yy).logs.push({ id: uid(), m: mo, d, km: v, note: note.value.trim() });
+      save(`walk/${yy}`);
+      toast(`Đã ghi ${km(v)} vào ${dayName(yy, mo, d)}`);
+      const here = yy === y && mo === m;
+      walkDraft = here ? { view, date: walkDraft.date } : {};
+      if (!here) { goto('walk', yy, mo); return; }
+      dist.value = note.value = err.textContent = '';
+      onlog();
+      dist.focus();
+    };
+    const field = (label, el, cls = 'wide') => h('label', { class: cls }, h('span', {}, label), el);
+    return h('section', { class: 'card stack' }, h('h2', {}, 'Ghi số km'),
+      h('form', { class: 'study-form', novalidate: true, onsubmit: submit }, field('Ngày', date), field('Số km', dist), field('Ghi chú', note, 'walk-note'),
+        err, h('button', { type: 'submit', class: 'btn primary' }, icon('plus'), 'Ghi lại')));
+  }
+
+  function walkGoal(y, onsave) {
+    const show = () => { const g = peek(`walk/${y}`)?.goal; return g ? String(g).replace('.', ',') : ''; };
+    const el = h('input', { inputmode: 'decimal', autocomplete: 'off', placeholder: '1000', value: show(), onchange: () => {
+      const n = parseNum(el.value), goal = n == null ? null : round2(n);
+      if (goal != null && !(goal > 0 && goal <= 50000)) { toast('Mục tiêu cần là số km lớn hơn 0, ví dụ 1000.'); el.value = show(); return; }
+      walkDoc(y).goal = goal;
+      save(`walk/${y}`);
+      el.value = show();
+      onsave();
+    } });
+    return h('label', { class: 'study-goal walk-goal' }, `Mục tiêu năm ${y}`, el, 'km');
+  }
+
+  PAGES.walk = () => {
+    const { y, m } = ui;
+    const stats = live(() => walkStats(y, m), 'stats');
+    const charts = live(() => walkCharts(y, m));
+    const list = live(() => walkList(y, m), 'study-list');
+    const bar = live(() => {
+      const goal = peek(`walk/${y}`)?.goal, done = walkKm(y);
+      return goal ? [progress(done, goal, { label: `Mục tiêu jogging năm ${y}` }), h('p', { class: 'muted' }, done >= goal ? `Đã đạt mục tiêu ${km(goal)}.` : `Đã chạy ${km(done)} trên ${km(goal)}, còn ${km(round2(goal - done))}.`)]
+        : h('p', { class: 'muted' }, 'Đặt mục tiêu để thấy đã chạy được bao nhiêu phần. Không bắt buộc.');
+    }, 'stack');
+    return h('div', { class: 'stack' },
+      stats,
+      h('div', { class: 'study-pair' }, walkForm(y, m, () => { stats.refresh(); bar.refresh(); charts.refresh(); list.refresh(); }),
+        h('section', { class: 'card stack' }, h('h2', {}, 'Mục tiêu'), walkGoal(y, bar.refresh), bar)),
+      h('div', { class: 'habit-charts' }, charts),
+      h('section', { class: 'card stack' }, h('h2', {}, `Đã chạy trong tháng ${m}`), list));
   };
 }
