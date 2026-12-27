@@ -1,6 +1,8 @@
 /* Giao diện theo iOS: nền xám rất nhạt, thẻ trắng phẳng, một màu nhấn cho mỗi nhóm.
    Màu suy ra từ một biến --h (hue của nhóm). Chỉ thanh điều hướng và dialog có lớp mờ. */
-:root { color-scheme: light; --body: -apple-system, 'SF Pro Text', Inter, 'Segoe UI', system-ui, sans-serif; --display: var(--body); --hand: var(--body); --r: 20px;
+/* Font đi kèm planner, đủ dấu tiếng Việt, không cần mạng và không phụ thuộc font cài trong máy */
+@font-face { font-family: 'Planner Inter'; src: url('/fonts/inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+:root { color-scheme: light; --body: 'Planner Inter', 'Segoe UI', system-ui, sans-serif; --display: var(--body); --hand: var(--body); --r: 20px;
   --spring: cubic-bezier(.3, 1.3, .5, 1); --fill: #fff; --rim: transparent; --lift: none; --frost: blur(24px) saturate(1.8); }
 *, *::before, *::after { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: oklch(0.5 0.01 300 / .35) transparent; }
 body, dialog, [style*="--h"] {
