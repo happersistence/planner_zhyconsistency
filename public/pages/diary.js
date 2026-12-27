@@ -4,8 +4,29 @@
    Chữ ghi ở ô Diary cũ không bị sửa: nó hiện như một bài có id 'old', không có giờ. */
 'use strict';
 const Diary = (() => {
-  const MOODS = [[5, '😄', 'Rất vui'], [4, '🙂', 'Vui'], [3, '😐', 'Bình thường'], [2, '😕', 'Hơi buồn'], [1, '😣', 'Tệ']];
+  /* Phổ tâm trạng 1 đến 5, mỗi nấc nửa điểm. Mỗi vùng có những từ gọi tên cảm xúc riêng; e.feels giữ các từ đã chọn, 'c:<id>' là cảm xúc bạn tự tạo (settings.moods) */
+  const MOODS = [[5, '🤩', 'Tuyệt vời'], [4.5, '😄', 'Rất vui'], [4, '😊', 'Vui'], [3.5, '🙂', 'Dễ chịu'], [3, '😐', 'Bình thường'], [2.5, '😕', 'Hơi chùng'], [2, '😔', 'Buồn'], [1.5, '😣', 'Tệ'], [1, '😭', 'Rất tệ']];
   const mood = (v) => MOODS.find(([n]) => n === v);
+  const FEELS = {
+    5: [['🥰', 'Hạnh phúc'], ['🥳', 'Phấn khích'], ['😎', 'Tự hào'], ['🥹', 'Biết ơn'], ['💗', 'Được yêu'], ['⚡', 'Tràn năng lượng'], ['🌈', 'Nhẹ nhõm']],
+    4: [['😌', 'Thư giãn'], ['☺️', 'Hài lòng'], ['🌱', 'Hy vọng'], ['🧐', 'Tò mò'], ['💪', 'Tự tin'], ['🫶', 'Ấm áp'], ['😋', 'Thoả mãn']],
+    3: [['😶', 'Bình thản'], ['🤔', 'Trầm ngâm'], ['🥱', 'Mệt'], ['🫤', 'Chán'], ['🌀', 'Rối đầu'], ['☁️', 'Lửng lơ'], ['😴', 'Buồn ngủ']],
+    2: [['🌧️', 'Cô đơn'], ['😟', 'Lo lắng'], ['😞', 'Hụt hẫng'], ['🥺', 'Tủi thân'], ['😖', 'Căng thẳng'], ['😒', 'Bực mình'], ['🫥', 'Trống rỗng'], ['😳', 'Xấu hổ']],
+    1: [['😵‍💫', 'Kiệt sức'], ['😡', 'Tức giận'], ['💔', 'Đau lòng'], ['😱', 'Hoảng sợ'], ['😩', 'Bất lực'], ['😢', 'Muốn khóc'], ['🥀', 'Thất vọng']],
+  };
+  const band = (v) => clamp(Math.round(v), 1, 5);
+  const customs = () => peek('settings')?.moods || [];
+  const feelOf = (k) => { if (k.startsWith('c:')) { const c = customs().find((x) => x.id === k.slice(2)); return c && [c.face, c.name]; } for (const l of Object.values(FEELS)) { const f = l.find(([, n]) => n === k); if (f) return f; } return null; };
+  const faceNode = (f) => (f?.[0] === '/' ? Motion.sticker(f, 'dy-sticker') : f);
+  /* Mặt của một ngày: cảm xúc tự tạo đứng trước, rồi tới nấc trên phổ */
+  const faceOf = (e) => { const own = (e.feels || []).find((k) => k.startsWith('c:') && feelOf(k)); return own ? faceNode(feelOf(own)[0]) : e.mood ? mood(e.mood)?.[1] : null; };
+  const ASKS = {
+    5: ['Khoảnh khắc nào hôm nay bạn muốn giữ mãi?', 'Ai đã góp vào niềm vui này?', 'Bạn đã làm gì để có ngày hôm nay?', 'Cơ thể bạn đang cảm thấy vui ở đâu?', 'Làm sao để mai có thêm một chút như vầy?'],
+    4: ['Điều nhỏ nào làm hôm nay dễ chịu?', 'Bạn đã tử tế với ai, hay ai tử tế với bạn?', 'Có gì bạn đang mong chờ?', 'Hôm nay bạn thấy mình giỏi ở chỗ nào?'],
+    3: ['Nếu hôm nay là một màu, đó là màu gì?', 'Điều gì trôi qua mà bạn suýt không để ý?', 'Bạn cần thêm điều gì: nghỉ, vui, hay người nói chuyện?', 'Có việc gì đang treo trong đầu?'],
+    2: ['Chuyện gì đè nặng nhất lúc này?', 'Bạn muốn ai đó nói với mình câu gì?', 'Phần nào nằm trong tay bạn, phần nào không?', 'Lần trước buồn thế này, điều gì đã giúp?', 'Một việc nhỏ dễ chịu bạn làm được trong 10 phút?'],
+    1: ['Hôm nay khó thật. Kể ra cho nhẹ, không cần gọn gàng.', 'Lúc này bạn cần gì nhất: ngủ, ăn, khóc hay một người bên cạnh?', 'Nếu bạn thân gặp chuyện này, bạn sẽ nói gì với họ?', 'Điều gì vẫn còn đứng vững trong đời bạn?', 'Ai là người bạn gọi được ngay bây giờ?'],
+  };
   const TAGS = ['Hằng ngày', 'Riêng tư', 'Niềm vui nho nhỏ', 'Gia đình', 'Bạn bè', 'Công việc', 'Học tập', 'Sức khoẻ', 'Đi chơi', 'Suy nghĩ'];
   const REACT = ['❤️', '😂', '🥹', '😮', '😢', '😤', '🔥', '👏', '💪', '🙏', '✨', '💯'];
   const ASK = ['Điều gì hôm nay khiến bạn mỉm cười?', 'Hôm nay bạn học được gì về bản thân?', 'Ai làm ngày của bạn tốt hơn? Vì sao?', 'Có điều gì bạn muốn nói mà chưa nói?', 'Nếu được làm lại hôm nay, bạn đổi điều gì?', 'Việc nào hôm nay bạn thấy tự hào?', 'Điều gì đang làm bạn lo? Phần nào nằm trong tay bạn?', 'Tả lại một khoảnh khắc hôm nay bằng năm giác quan.', 'Bạn đã tử tế với mình thế nào hôm nay?', 'Điều gì lấy đi nhiều năng lượng nhất?', 'Viết vài dòng cho bạn của một năm sau.', 'Một điều nhỏ bạn muốn làm khác vào ngày mai?', 'Bài hát nào hợp với hôm nay?', 'Bạn đang mong chờ điều gì?', 'Có thói quen nào bạn muốn buông không?', 'Lần gần nhất bạn thấy bình yên là khi nào?', 'Hôm nay bạn nợ ai một lời cảm ơn?', 'Điều gì khó mà bạn vẫn làm được?', 'Bạn ước ai đó hiểu điều gì về mình?', 'Bạn đang trì hoãn chuyện gì? Bước nhỏ nhất là gì?', 'Hôm nay cơ thể bạn cảm thấy thế nào?'];
@@ -23,6 +44,7 @@ const Diary = (() => {
     fn(e);
     if (e.notes) { e.notes = e.notes.filter((n) => alive(n) || n.id === typing); if (!e.notes.length) delete e.notes; }
     if (!e.mood) delete e.mood;
+    if (!e.feels?.length) delete e.feels;
     if (!e.thanks?.some(has)) delete e.thanks;
     if (!written(e) && !e.notes && !e.todos?.length) delete doc.days[d];
     save(keyOf(y, m));
@@ -42,8 +64,8 @@ const Diary = (() => {
   const timeOf = (p, n) => (!n.at ? '' : n.at.slice(0, 10) === iso(p.y, p.m, p.d) ? n.at.slice(11) : `${n.at.slice(11)}, ghi ngày ${n.at.slice(8, 10)}/${n.at.slice(5, 7)}`);
   const cut = (s, n) => { const t = (s || '').trim().replace(/\s+/g, ' '); return t.length > n ? `${t.slice(0, n).trimEnd()}…` : t; };
   const titleOf = (n) => n.title?.trim() || cut((n.text || '').trim().split('\n')[0], 70) || (n.photos?.length ? 'Ảnh' : 'Bài viết');
-  const askOf = (p, n = 0) => ASK[(Math.floor(Date.UTC(p.y, p.m - 1, p.d) / 864e5) + n) % ASK.length];
-  const face = (v) => mood(v)?.[1];
+  /* Câu hỏi đổi theo ngày, theo giờ viết và theo tâm trạng vừa chọn */
+  const askOf = (p, n = 0) => { const v = entry(p.y, p.m, p.d).mood, l = v ? [...ASKS[band(v)], ...ASK.filter((_, i) => i % 3 === n % 3)] : ASK; return l[(Math.floor(Date.UTC(p.y, p.m - 1, p.d) / 864e5) * 7 + new Date().getHours() + n) % l.length]; };
   const isNow = (p) => isToday(p.y, p.m, p.d);
   function streak() {
     let c = today(), n = 0;
@@ -53,9 +75,30 @@ const Diary = (() => {
   }
 
   function moodPick(y, m, d, onchange) {
-    const el = live(() => MOODS.map(([v, f, name]) => h('button', { type: 'button', class: 'dy-mood', 'aria-pressed': String(entry(y, m, d).mood === v), 'aria-label': name, onclick: (ev) => { if (entry(y, m, d).mood !== v) burst(ev.currentTarget, f); change(y, m, d, (e) => { e.mood = e.mood === v ? null : v; }); el.refresh(); onchange?.(); } }, h('i', { 'aria-hidden': 'true' }, f), h('span', {}, name))), 'dy-moods');
-    el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Tâm trạng');
+    let every = false;
+    const now = () => entry(y, m, d), put = (fn) => { change(y, m, d, fn); onchange?.(); };
+    const big = h('span', { class: 'dy-face', 'aria-hidden': 'true' }), name = h('strong', {}), slide = h('input', { type: 'range', min: 1, max: 5, step: 0.5, 'aria-label': 'Tâm trạng, từ rất tệ tới tuyệt vời', oninput: () => { const v = Number(slide.value), was = now().mood; if (v === was) return; put((e) => { e.mood = v; }); head(); if (band(v) !== (was && band(was))) words.refresh(); if (!still()) big.animate([{ transform: 'scale(.7) rotate(-14deg)' }, { transform: 'scale(1.18) rotate(6deg)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); } });
+    const head = () => { const e = now(), k = mood(e.mood); big.replaceChildren(faceOf(e) || '🫥'); name.textContent = k ? k[2] : 'Hôm nay thấy sao?'; slide.value = e.mood || 3; slide.setAttribute('aria-valuetext', k ? k[2] : 'chưa chọn'); el.classList.toggle('blank', !k); clear.hidden = !k && !e.feels?.length; };
+    const clear = iconBtn('close', 'Bỏ chọn tâm trạng', () => { put((e) => { delete e.mood; delete e.feels; }); head(); words.refresh(); });
+    slide.addEventListener('click', () => { if (!now().mood) { put((e) => { e.mood = Number(slide.value); }); head(); words.refresh(); } });
+    const chip = ([f, n], key, v) => h('button', { type: 'button', class: 'dy-feel', 'aria-pressed': String(!!now().feels?.includes(key)), onclick: (ev) => { const add = !now().feels?.includes(key); if (add && f[0] !== '/') burst(ev.currentTarget, f); put((e) => { e.feels = add ? [...(e.feels || []), key] : e.feels.filter((x) => x !== key); if (!e.feels.length) delete e.feels; if (add && !e.mood) e.mood = v; }); head(); words.refresh(); } }, h('i', {}, faceNode(f)), n);
+    const words = live(() => { const e = now(), b = e.mood ? band(e.mood) : 0, show = every ? [5, 4, 3, 2, 1] : b ? [b] : [], extra = (e.feels || []).filter((k) => !k.startsWith('c:') && !show.some((v) => FEELS[v].some(([, n]) => n === k)));
+      return [show.flatMap((v) => FEELS[v].map((f) => chip(f, f[1], v))), extra.map((k) => feelOf(k) && chip(feelOf(k), k, 3)), customs().map((c) => chip([c.face, c.name], `c:${c.id}`, c.v)),
+        h('button', { type: 'button', class: 'dy-feel more', onclick: () => { every = !every; words.refresh(); } }, every ? 'Thu gọn' : b ? 'Cảm xúc khác' : 'Chọn từ cảm xúc'), h('button', { type: 'button', class: 'dy-feel more', onclick: () => ownMood(() => { words.refresh(); head(); }) }, '+ Tự tạo')]; }, 'dy-feels');
+    const el = h('div', { class: 'dy-moodbox' }, h('div', { class: 'dy-spec' }, big, h('div', {}, h('div', { class: 'dy-specname' }, name, clear), slide, h('div', { class: 'dy-ends', 'aria-hidden': 'true' }, h('span', {}, 'Rất tệ'), h('span', {}, 'Tuyệt vời')))), words);
+    head();
     return el;
+  }
+  /* Cảm xúc tự tạo: tên, emoji hoặc sticker, chỗ đứng trên phổ */
+  function ownMood(done, c = null) {
+    const x = { name: '', face: '🫠', v: 3, ...c }, name = h('input', { type: 'text', value: x.name, maxlength: 20, placeholder: 'Ví dụ: Lười chảy nước', autocomplete: 'off' });
+    const emoji = h('input', { type: 'text', value: x.face[0] === '/' ? '' : x.face, maxlength: 8, placeholder: 'Dán emoji', autocomplete: 'off', oninput: () => { const v = emoji.value.trim(); if (v) { x.face = v; pics.refresh(); } } }), v = h('input', { type: 'range', min: 1, max: 5, step: 0.5, value: x.v, oninput: () => { x.v = Number(v.value); at.textContent = mood(x.v)[2]; } }), at = h('small', { class: 'muted' }, mood(x.v)[2]);
+    const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => { const u = await uploadImage(file.files[0], 256); file.value = ''; if (u) { const s = get('settings'); s.stickers = [u, ...(s.stickers || []).filter((k) => k !== u)].slice(0, 40); save('settings'); x.face = u; pics.refresh(); } } });
+    const pics = live(() => [h('span', { class: 'dy-face' }, faceNode(x.face)), h('div', { class: 'dy-stickers' }, ['🫠', '🤡', '🐸', '🧸', '🦋', '🔋', '🪫', '🌻', '🍵', '🎧', '🫧', '🐢'].map((f) => h('button', { type: 'button', 'aria-label': `Chọn ${f}`, onclick: () => { x.face = f; emoji.value = f; pics.refresh(); } }, f)), (peek('settings')?.stickers || []).map((u) => h('button', { type: 'button', 'aria-label': 'Chọn sticker này', onclick: () => { x.face = u; pics.refresh(); } }, Motion.sticker(u, 'dy-sticker'))), h('button', { type: 'button', 'aria-label': 'Tải sticker lên', onclick: () => file.click() }, icon('image')))], 'dy-own');
+    const d = dialog(c ? 'Sửa cảm xúc' : 'Cảm xúc của riêng bạn', h('label', { class: 'm-field' }, h('span', {}, 'Tên cảm xúc'), name), pics, h('label', { class: 'm-field' }, h('span', {}, 'Emoji khác'), emoji), h('label', { class: 'm-field' }, h('span', {}, 'Gần với mức nào'), v, at), file,
+      !c && customs().length ? h('div', { class: 'm-cats' }, customs().map((k) => h('button', { type: 'button', class: 'm-cat', onclick: () => { d.close(); ownMood(done, k); } }, h('i', {}, faceNode(k.face)), `Sửa ${k.name}`))) : null,
+      h('footer', {}, c && btn('Xoá', () => { d.close(); removeWithUndo('settings', () => { const s = get('settings'); s.moods = customs().filter((k) => k.id !== c.id); }, `Đã xoá cảm xúc ${c.name}`); }, { kind: 'm-del' }), btn('Huỷ', () => d.close()), btn('Lưu', () => { const n = name.value.trim(); if (!n) { toast('Đặt tên cho cảm xúc này nhé.'); name.focus(); return; } const s = get('settings'), next = { id: c?.id || uid(), name: n, face: x.face, v: x.v }; s.moods = c ? customs().map((k) => (k.id === c.id ? next : k)) : [...customs(), next]; save('settings'); d.close(); done(); }, { kind: 'primary' })));
+    name.focus();
   }
 
   /* ---------- Thả cảm xúc ---------- */
@@ -116,8 +159,10 @@ const Diary = (() => {
     const day = h('input', { type: 'date', value: iso(p.y, p.m, p.d) }), time = h('input', { type: 'time', value: n.at?.slice(11) || '' });
     const field = (l, el) => h('label', { class: 'm-field' }, h('span', {}, l), el);
     const d = dialog('Sửa bài', field('Tiêu đề', title), body, tagPick(() => notesOf(entry(p.y, p.m, p.d)).find((x) => x.id === id)?.tags || [], (t) => edit(p, id, (x) => { x.tags = flip(x.tags || [], t); if (!x.tags.length) delete x.tags; })),
-      h('div', { class: 'row' }, btn('Thêm ảnh', () => file.click(), { ico: 'image', kind: 'small' }), pics, file), h('div', { class: 'm-two' }, field('Của ngày', day), field('Giờ', time)), h('footer', {}, btn('Xong', () => d.close(), { kind: 'primary' })));
+      h('div', { class: 'row' }, btn('Thêm ảnh', () => file.click(), { ico: 'image', kind: 'small' }), pics, file), h('div', { class: 'm-two' }, field('Của ngày', day), field('Giờ', time)), h('footer', {}, btn('Xoá bài', () => { gone = true; d.close(); removeWithUndo(keyOf(p.y, p.m), () => drop(p, id), 'Đã xoá bài'); }, { ico: 'trash', kind: 'm-del' }), btn('Xong', () => d.close(), { kind: 'primary' })));
+    let gone = false;
     d.addEventListener('close', () => {
+      if (gone) return;
       edit(p, id, (x) => { keepLines(x, before); if (time.value && time.value !== x.at?.slice(11)) x.at = `${x.at?.slice(0, 10) || iso(p.y, p.m, p.d)}T${time.value}`; });
       const [yy, mm, dd] = day.value.split('-').map(Number), cur = notesOf(entry(p.y, p.m, p.d)).find((x) => x.id === id);
       if (dd && cur && day.value !== iso(p.y, p.m, p.d)) { const move = structuredClone(cur); if (id === 'old') move.id = uid(); if (move.at) move.at = `${day.value}T${move.at.slice(11)}`; drop(p, id); change(yy, mm, dd, (e) => { (e.notes ??= []).push(move); }); toast(`Đã chuyển bài sang ngày ${dd}/${mm}.`); }
@@ -140,7 +185,7 @@ const Diary = (() => {
         h('header', {}, avatar(), h('div', {}, h('b', {}, n.title?.trim() || peek('profile')?.name || 'Mình'), h('small', { class: 'muted' }, h('time', { class: 'num' }, timeOf(p, n) || 'Ghi từ trước'), n.tags?.map((t) => h('span', { class: 'dy-tag' }, t)))),
           h('span', { class: 'dy-acts' }, iconBtn('edit', 'Sửa bài', () => editPost(p, id)), iconBtn('trash', 'Xoá bài', () => removeWithUndo(keyOf(p.y, p.m), () => drop(p, id), 'Đã xoá bài')))),
         has(n.text) ? h('div', { class: 'dy-body' }, shown.map((s) => { if (!has(s)) return h('div', { class: 'dy-gap' }); const k = lineKey(s), t = react(k); return h('div', { class: 'dy-line', ondblclick: (e) => { getSelection().removeAllRanges(); burst(e.currentTarget, '❤️'); t('❤️'); } }, h('span', {}, s), chips(rx(k), t), smile(`dòng: ${cut(s, 40)}`, rx(k), t)); }), long ? btn('Xem thêm', () => { openAll = true; el.refresh(); }, { kind: 'small' }) : null) : null,
-        n.photos?.length ? h('div', { class: `dy-pics n${Math.min(n.photos.length, 4)}` }, n.photos.map((u, i) => h('button', { type: 'button', 'aria-label': `Xem ảnh ${i + 1}`, onclick: (e) => { const im = e.currentTarget.firstChild; morph(im, () => photoView(u, p, id), () => document.querySelector('dialog .dy-big')); } }, h('img', { src: u, alt: '', loading: 'lazy' })))) : null,
+        n.photos?.length ? h('div', { class: `dy-pics n${Math.min(n.photos.length, 4)}` }, n.photos.map((u, i) => h('span', { class: 'dy-pic' }, iconBtn('trash', 'Xoá ảnh này', () => removeWithUndo(keyOf(p.y, p.m), () => edit(p, id, (x) => { x.photos = x.photos.filter((v) => v !== u); }), 'Đã xoá ảnh')), h('button', { type: 'button', 'aria-label': `Xem ảnh ${i + 1}`, onclick: (e) => { const im = e.currentTarget.firstChild; morph(im, () => photoView(u, p, id), () => document.querySelector('dialog .dy-big')); } }, h('img', { src: u, alt: '', loading: 'lazy' }))))) : null,
         h('div', { class: 'dy-foot' }, smile('bài này', rx('post'), react('post'), 'React'), chips(rx('post'), react('post')), h('button', { type: 'button', class: 'dy-cbtn', onclick: () => reply.focus() }, cms.length ? `${cms.length} bình luận` : 'Bình luận')),
         cms.length ? h('ul', { class: 'dy-cms' }, cms.map((c) => { const t = (r) => cmSet(c.id, (x) => { x.rx = flip(x.rx || [], r); if (!x.rx.length) delete x.rx; });
           return h('li', {}, avatar(), h('div', {}, h('div', { class: 'dy-bub', ondblclick: (e) => { getSelection().removeAllRanges(); burst(e.currentTarget, '❤️'); t('❤️'); } }, c.text), h('small', { class: 'muted' }, h('time', { class: 'num' }, timeOf(p, c)), smile('bình luận', c.rx || [], t), chips(c.rx || [], t),
@@ -180,14 +225,14 @@ const Diary = (() => {
   function miniCal(p) {
     const { y, m } = ui;
     return [h('div', { class: 'dy-cal' }, [1, 2, 3, 4, 5, 6, 0].map((w) => h('div', { class: 'month-dow', 'aria-hidden': 'true' }, DOW[w])), Array.from({ length: (dow(y, m, 1) + 6) % 7 }, () => h('div')),
-      Array.from({ length: daysIn(y, m) }, (_, i) => { const d = i + 1, e = entry(y, m, d), k = notesOf(e).length; return h('button', { type: 'button', class: `dy-day${e.mood ? ` m${e.mood}` : k ? ' has' : ''}${isToday(y, m, d) ? ' today' : ''}`, 'aria-pressed': String(sel?.d === d), 'aria-label': `${d}/${m}${e.mood ? `, ${mood(e.mood)[2]}` : ''}${k ? `, ${k} bài` : ''}`, onclick: () => choose(sel?.d === d ? null : { y, m, d }) }, e.mood ? h('i', {}, face(e.mood)) : null, h('span', { class: 'num' }, d)); }))];
+      Array.from({ length: daysIn(y, m) }, (_, i) => { const d = i + 1, e = entry(y, m, d), k = notesOf(e).length; return h('button', { type: 'button', class: `dy-day${e.mood ? ` m${band(e.mood)}` : k ? ' has' : ''}${isToday(y, m, d) ? ' today' : ''}`, 'aria-pressed': String(sel?.d === d), 'aria-label': `${d}/${m}${e.mood ? `, ${mood(e.mood)[2]}` : ''}${k ? `, ${k} bài` : ''}`, onclick: () => choose(sel?.d === d ? null : { y, m, d }) }, e.mood ? h('i', {}, faceOf(e)) : null, h('span', { class: 'num' }, d)); }))];
   }
   function stats() {
     const { y, m } = ui, xs = Array.from({ length: daysIn(y, m) }, (_, i) => entry(y, m, i + 1)), ms = xs.filter((e) => e.mood), avg = ms.length ? sum(ms.map((e) => e.mood)) / ms.length : 0;
     // Nhãn đi cùng ngày vui: cần ít nhất 3 ngày có nhãn đó
     const tagsOf = (e) => [...new Set(notesOf(e).flatMap((n) => n.tags || []))], lift = [...new Set(ms.flatMap(tagsOf))].map((t) => { const w = ms.filter((e) => tagsOf(e).includes(t)); return [t, sum(w.map((e) => e.mood)) / w.length - avg, w.length]; }).filter(([, k, c]) => c >= 3 && c < ms.length && k >= 0.3).sort((a, b) => b[1] - a[1])[0];
-    return [h('div', { class: 'dy-stats' }, h('div', {}, h('strong', { class: 'num' }, streak()), h('span', {}, 'ngày liên tiếp')), h('div', {}, h('strong', { class: 'num' }, sum(xs.map((e) => notesOf(e).length))), h('span', {}, `bài tháng ${m}`)), h('div', {}, h('strong', {}, ms.length ? face(Math.round(avg)) : '…'), h('span', {}, 'tâm trạng chung'))),
-      ms.length ? h('div', { class: 'dy-bar', role: 'img', 'aria-label': MOODS.map(([v, , t]) => `${t} ${ms.filter((e) => e.mood === v).length} ngày`).join(', ') }, MOODS.map(([v]) => { const c = ms.filter((e) => e.mood === v).length; return c ? h('i', { class: `m${v}`, style: { flexGrow: c }, 'data-tip': `${mood(v)[2]}: ${c} ngày` }, face(v)) : null; })) : null,
+    return [h('div', { class: 'dy-stats' }, h('div', {}, h('strong', { class: 'num' }, streak()), h('span', {}, 'ngày liên tiếp')), h('div', {}, h('strong', { class: 'num' }, sum(xs.map((e) => notesOf(e).length))), h('span', {}, `bài tháng ${m}`)), h('div', {}, h('strong', {}, ms.length ? mood(Math.round(avg * 2) / 2)[1] : '…'), h('span', {}, 'tâm trạng chung'))),
+      ms.length ? h('div', { class: 'dy-bar', role: 'img', 'aria-label': MOODS.map(([v, , t]) => `${t} ${ms.filter((e) => e.mood === v).length} ngày`).join(', ') }, MOODS.map(([v]) => { const c = ms.filter((e) => e.mood === v).length; return c ? h('i', { class: `m${band(v)}`, style: { flexGrow: c }, 'data-tip': `${mood(v)[2]}: ${c} ngày` }, mood(v)[1]) : null; })) : null,
       lift ? h('p', {}, 'Ngày có ', h('b', {}, lift[0]), ' thường vui hơn.') : null];
   }
   function memories() {
@@ -208,21 +253,21 @@ const Diary = (() => {
         moodPick(p.y, p.m, p.d, sync), composer(p, born, { rows: 3 }), facts(p),
         h('details', { open: !!entry(p.y, p.m, p.d).thanks }, h('summary', {}, 'Ba điều biết ơn'), h('div', { class: 'dy-block' }, thanks))),
       sel ? h('div', { class: 'm-head' }, h('p', { class: 'muted' }, `Đang xem riêng ngày ${sel.d}/${sel.m}.`), btn('Xem cả tháng', () => choose(null), { kind: 'small' })) : null,
-      days.length ? days.map((d) => { const e = entry(y, m, d), q = { y, m, d }; return h('section', { class: 'dy-daygroup' }, h('h3', {}, isNow(q) ? 'Hôm nay' : `${dayName(y, m, d)}, ${d}/${m}`, e.mood ? ` ${face(e.mood)}` : ''), notesOf(e).reverse().map((n) => postCard(q, n.id, { changed: sync }))); })
+      days.length ? days.map((d) => { const e = entry(y, m, d), q = { y, m, d }; return h('section', { class: 'dy-daygroup' }, h('h3', {}, isNow(q) ? 'Hôm nay' : `${dayName(y, m, d)}, ${d}/${m}`, e.mood ? [' ', faceOf(e)] : null, e.feels?.length ? h('small', { class: 'muted' }, ` ${e.feels.map((k) => feelOf(k)?.[1]).filter(Boolean).join(', ')}`) : null), notesOf(e).reverse().map((n) => postCard(q, n.id, { changed: sync }))); })
         : h('p', { class: 'empty' }, sel ? 'Ngày này chưa có bài nào.' : 'Tháng này chưa có bài nào. Viết một dòng ở trên rồi bấm Đăng.')),
       h('aside', { class: 'dy-side' }, cal, st, memories()));
   }
   function month() {
     const { y, m } = ui;
     return h('div', { class: 'card dy-monthwrap' }, h('div', { class: 'dy-month' }, [1, 2, 3, 4, 5, 6, 0].map((w) => h('div', { class: 'month-dow', 'aria-hidden': 'true' }, DOW[w])), Array.from({ length: (dow(y, m, 1) + 6) % 7 }, () => h('div', { class: 'dy-blank' })),
-      Array.from({ length: daysIn(y, m) }, (_, i) => { const d = i + 1, e = entry(y, m, d), ns = notesOf(e), p = { y, m, d }; return h('section', { class: isToday(y, m, d) ? 'today' : '', 'aria-label': `${d}/${m}` }, h('header', {}, e.mood ? h('i', {}, face(e.mood)) : null, h('button', { type: 'button', class: 'num', 'aria-label': `Viết ngày ${d}/${m}`, onclick: () => choose(p) }, d)),
+      Array.from({ length: daysIn(y, m) }, (_, i) => { const d = i + 1, e = entry(y, m, d), ns = notesOf(e), p = { y, m, d }; return h('section', { class: isToday(y, m, d) ? 'today' : '', 'aria-label': `${d}/${m}` }, h('header', {}, e.mood ? h('i', {}, faceOf(e)) : null, h('button', { type: 'button', class: 'num', 'aria-label': `Viết ngày ${d}/${m}`, onclick: () => choose(p) }, d)),
         ns.slice(0, 4).map((n) => h('button', { type: 'button', class: 'dy-chip', onclick: (e) => showPost(p, n.id, e.currentTarget) }, n.photos?.[0] && h('img', { src: n.photos[0], alt: '', loading: 'lazy' }), h('b', {}, titleOf(n)), h('small', { class: 'num' }, n.at?.slice(11) || ''))), ns.length > 4 ? h('button', { type: 'button', class: 'dy-chip', onclick: () => choose(p) }, `+${ns.length - 4} bài`) : null); })));
   }
   function table() {
     const xs = all(), tags = [...new Set(xs.flatMap((x) => x.n.tags || []))];
     if (tag && !tags.includes(tag)) tag = '';
     const list = live(() => { const f = query.trim().toLowerCase(), got = xs.filter(({ n }) => (!tag || n.tags?.includes(tag)) && (!f || [n.title, n.text, ...(n.tags || []), ...(n.cms || []).map((c) => c.text)].join(' ').toLowerCase().includes(f)));
-      return got.length ? [h('ul', { class: 'card dy-table' }, got.slice(0, 200).map(({ n, ...p }) => h('li', {}, h('button', { type: 'button', onclick: (e) => showPost(p, n.id, e.currentTarget) }, art(n.photos?.length ? 'image' : 'note', 'mini'), h('b', {}, titleOf(n)), n.cms?.length ? h('small', { class: 'muted num' }, `💬 ${n.cms.length}`) : null, n.rx?.post ? h('span', {}, n.rx.post.slice(0, 3).join('')) : null, h('span', { class: 'dy-tags' }, n.tags?.map((t) => h('span', { class: 'dy-tag' }, t))), h('time', { class: 'muted num' }, `${pad(p.d)}/${pad(p.m)}/${p.y}${n.at ? ` ${n.at.slice(11)}` : ''}`))))), got.length > 200 ? h('p', { class: 'muted' }, `Hiện 200 trên ${got.length} bài. Gõ ô tìm để lọc.`) : null] : h('p', { class: 'empty' }, f || tag ? 'Không có bài nào khớp.' : 'Chưa có bài nào.'); }, 'stack');
+      return got.length ? [h('ul', { class: 'card dy-table' }, got.slice(0, 200).map(({ n, ...p }) => h('li', {}, h('button', { type: 'button', onclick: (e) => showPost(p, n.id, e.currentTarget) }, art(n.photos?.length ? 'image' : 'note', 'mini'), h('b', {}, titleOf(n)), n.cms?.length ? h('small', { class: 'muted num' }, `💬 ${n.cms.length}`) : null, n.rx?.post ? h('span', {}, n.rx.post.slice(0, 3).join('')) : null, h('span', { class: 'dy-tags' }, n.tags?.map((t) => h('span', { class: 'dy-tag' }, t))), h('time', { class: 'muted num' }, `${pad(p.d)}/${pad(p.m)}/${p.y}${n.at ? ` ${n.at.slice(11)}` : ''}`)), iconBtn('trash', `Xoá bài ${titleOf(n)}`, () => removeWithUndo(keyOf(p.y, p.m), () => drop(p, n.id), 'Đã xoá bài'))))), got.length > 200 ? h('p', { class: 'muted' }, `Hiện 200 trên ${got.length} bài. Gõ ô tìm để lọc.`) : null] : h('p', { class: 'empty' }, f || tag ? 'Không có bài nào khớp.' : 'Chưa có bài nào.'); }, 'stack');
     return h('div', { class: 'stack' }, h('div', { class: 'dy-find' }, h('input', { type: 'search', placeholder: 'Tìm bài và bình luận, mọi năm', 'aria-label': 'Tìm trong nhật ký', value: query, oninput: (e) => { query = e.target.value; list.refresh(); } }), tags.length ? h('div', { class: 'm-cats' }, ['', ...tags].map((t) => h('button', { type: 'button', class: 'm-cat', 'aria-pressed': String(tag === t), onclick: () => { tag = t; render(); } }, t || 'Tất cả'))) : null), list);
   }
   PAGES.diary = () => {
@@ -243,5 +288,5 @@ const Diary = (() => {
     const text = composer(p, () => { text.value = ''; if (!FIELD_SIZING) grow(text); list.refresh(); onchange(); }, { small: true });
     return [list, text];
   }
-  return { homePanel, cell, entry, written, mood, moodPick, notesOf, change, open: (y, m, d) => { view = 'feed'; sel = { y, m, d }; goto('diary', y, m); } };
+  return { homePanel, cell, entry, written, mood, faceOf, moodPick, notesOf, change, open: (y, m, d) => { view = 'feed'; sel = { y, m, d }; goto('diary', y, m); } };
 })();

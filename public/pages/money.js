@@ -125,9 +125,9 @@ const MoneyPages = (() => {
   PAGES.expense = () => {
     const { y, m } = ui;
     const bills = Money.billsOf(y, m).filter((b) => !b.paid && b.gap <= 5);
-    return h('div', { class: 'stack' }, quickAdd(), overview(y, m),
+    return h('div', { class: 'stack' }, quickAdd(), Advice.strip(), overview(y, m),
       bills.length ? h('a', { class: 'm-alert', href: '#/budget' }, `🔔 ${bills.length} hoá đơn sắp tới hạn hoặc quá hạn: ${bills.map((b) => b.name).join(', ')}`, icon('right')) : null,
-      tips(y, m),
+      tips(y, m), h('div', { class: 'row' }, h('a', { class: 'btn small', href: '#/advice' }, 'Xem cố vấn tiền bạc', icon('right'))),
       h('div', { class: 'pick m-view', role: 'group', 'aria-label': 'Cách xem' }, [['list', 'Danh sách'], ['report', 'Báo cáo'], ['table', 'Bảng tháng']].map(([v, l]) => h('button', { type: 'button', 'aria-pressed': String(view === v), onclick: () => { view = v; render(); } }, l))),
       view === 'list' ? listView(y, m) : view === 'report' ? reportView(y, m) : PAGES.expenseTable());
   };
@@ -226,7 +226,7 @@ const MoneyPages = (() => {
       h('div', { class: 'm-wallets' }, ws.map((w) => { const b = Money.balance(w); return h('button', { type: 'button', class: 'card m-wallet', onclick: () => walletDialog(w) }, h('i', { class: 'm-ico' }, w.icon), h('span', {}, w.name), h('strong', { class: `num${b < 0 ? ' m-bad' : ''}` }, money(b))); }),
         h('button', { type: 'button', class: 'm-addcard', onclick: () => walletDialog() }, icon('plus'), 'Thêm ví')),
       h('p', { class: 'muted' }, 'Bấm vào ví để đặt số dư đang có. Mỗi khoản thu chi có ghi ví sẽ tự cộng trừ.'),
-      h('div', { class: 'row' }, btn('Chuyển giữa hai ví', () => txDialog(t.y, t.m, null, { t: 'move' })), btn('Thêm khoản vay', () => debtDialog(), { ico: 'plus', kind: 'primary' })),
+      h('div', { class: 'row' }, btn('Chỉnh số tiền', Advice.balances, { ico: 'edit' }), btn('Chuyển giữa hai ví', () => txDialog(t.y, t.m, null, { t: 'move' })), btn('Thêm khoản vay', () => debtDialog(), { ico: 'plus', kind: 'primary' })),
       h('div', { class: 'm-budget' }, group('Người khác nợ bạn', 'lent', 'Cho bạn bè mượn tiền thì ghi vào đây để khỏi quên.'), group('Bạn đang nợ', 'owed', 'Bạn không nợ ai cả.')));
   };
 

@@ -24,7 +24,7 @@ const MAX_IMAGE = 20 * 1024 * 1024;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gif': 'image/gif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.webmanifest': 'application/manifest+json',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.gif': 'image/gif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.webmanifest': 'application/manifest+json',
 };
 
 const url = `http://localhost:${PORT}`;
@@ -99,6 +99,12 @@ function fontExt(b) {
   return { wOF2: '.woff2', wOFF: '.woff', OTTO: '.otf', '\0\x01\0\0': '.ttf', true: '.ttf' }[b.toString('latin1', 0, 4)] || null;
 }
 
+/* Sticker động Lottie: JSON có khung hình và các lớp */
+function lottieExt(b) {
+  if (b[0] !== 0x7b || b.length > 4 * 1024 * 1024) return null;
+  try { const j = JSON.parse(b.toString('utf8')); return Array.isArray(j.layers) && j.w > 0 && j.h > 0 ? '.json' : null; } catch (e) { return null; }
+}
+
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
@@ -115,6 +121,7 @@ function sendFile(res, root, rel, cache) {
   });
 }
 
+const UPLOAD_NAME = /^[0-9a-f]{20}\.(png|jpg|webp|gif|woff2|woff|ttf|otf|json)$/;
 const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 
 /* ---------- Mở trên điện thoại qua Wi-Fi ----------
@@ -224,11 +231,19 @@ async function handle(req, res, remote) {
 
     if (req.method === 'POST' && p === '/api/upload') {
       const buf = await readBody(req, MAX_IMAGE);
-      const ext = imageExt(buf) || fontExt(buf);
-      if (!ext) return json(res, 415, { error: 'Chỉ nhận ảnh PNG, JPG, WEBP, GIF hoặc font TTF, OTF, WOFF' });
+      const ext = imageExt(buf) || fontExt(buf) || lottieExt(buf);
+      if (!ext) return json(res, 415, { error: 'Chỉ nhận ảnh PNG, JPG, WEBP, GIF, font TTF, OTF, WOFF hoặc Lottie' });
       const name = crypto.createHash('sha1').update(buf).digest('hex').slice(0, 20) + ext;
       fs.writeFileSync(path.join(UPLOADS, name), buf);
       return json(res, 200, { url: `/uploads/${name}` });
+    }
+
+    if (req.method === 'GET' && p === '/api/uploads') return json(res, 200, { files: fs.readdirSync(UPLOADS).filter((n) => UPLOAD_NAME.test(n)).map((name) => { const s = fs.statSync(path.join(UPLOADS, name)); return { name, size: s.size, time: s.mtimeMs }; }) });
+    if (req.method === 'DELETE' && p.startsWith('/api/uploads/')) {
+      const name = p.slice('/api/uploads/'.length);
+      if (!UPLOAD_NAME.test(name)) return json(res, 400, { error: 'bad name' });
+      fs.rmSync(path.join(UPLOADS, name), { force: true });
+      return json(res, 200, { ok: true });
     }
 
     if (req.method !== 'GET') return json(res, 405, { error: 'method' });

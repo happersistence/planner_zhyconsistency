@@ -218,10 +218,10 @@ const HUES = { 'Hồng': 355, 'San hô': 25, 'Cam': 52, 'Vàng': 85, 'Chanh': 11
 const SECTIONS = {
   home: ['Home', 355, null], month: ['New Month Things', 355, 'month'], overview: ['Yearly Overview', 355, 'year'],
   diary: ['Nhật ký', 75, 'month'],
-  goals: ['Yearly Goals', 40, 'year'], vision: ['Vision Board', 40, 'year'], quest: ['Side Quest of the Year', 40, 'year'], review: ['Year in Review', 40, 'year'],
+  goals: ['Yearly Goals', 40, 'year'], vision: ['Vision Board', 40, 'year'], quest: ['Side Quest of the Year', 40, 'year'], review: ['Review', 40, null],
   habit: ['Habit Tracker', 230, 'month'], study: ['Study Time Tracker', 230, 'month'], syllabus: ['Syllabus Adjustment', 230, null], content: ['Content', 230, null],
-  expense: ['Sổ thu chi', 155, 'month'], budget: ['Ngân sách và hoá đơn', 155, 'month'], wallet: ['Ví và vay nợ', 155, null], finance: ['Financial Goals', 155, 'year'],
-  almanac: ['Lịch Hoàng Đạo', 300, 'month'], tuvi: ['Lá số Tử Vi', 300, null], tutru: ['Tứ Trụ Bát Tự', 300, null], tarot: ['Tarot', 300, 'month'],
+  expense: ['Sổ thu chi', 155, 'month'], budget: ['Ngân sách và hoá đơn', 155, 'month'], wallet: ['Ví và vay nợ', 155, null], advice: ['Cố vấn tiền bạc', 155, 'month'], finance: ['Financial Goals', 155, 'year'],
+  luan: ['Luận giải Đông Tây', 300, null], natal: ['Bản đồ sao', 300, null], almanac: ['Lịch Hoàng Đạo', 300, 'month'], tuvi: ['Lá số Tử Vi', 300, null], tutru: ['Tứ Trụ Bát Tự', 300, null], tarot: ['Tarot', 300, 'month'],
 };
 /* 6 nhóm trên thanh tab: tên, icon, các trang [id, nhãn ngắn trên thanh phân đoạn] */
 const GROUPS = [
@@ -229,8 +229,8 @@ const GROUPS = [
   { id: 'diary', name: 'Nhật ký', art: 'notebook', pages: [['diary', 'Nhật ký']] },
   { id: 'goal', name: 'Mục tiêu', art: 'target', pages: [['goals', 'Goals'], ['vision', 'Vision'], ['quest', 'Side Quest'], ['review', 'Review']] },
   { id: 'train', name: 'Rèn luyện', art: 'check-circle', pages: [['habit', 'Habit'], ['study', 'Study'], ['syllabus', 'Syllabus'], ['content', 'Content']] },
-  { id: 'money', name: 'Tiền', art: 'wallet', pages: [['expense', 'Thu chi'], ['budget', 'Ngân sách'], ['wallet', 'Ví, nợ'], ['finance', 'Mục tiêu']] },
-  { id: 'fate', name: 'Vận mệnh', art: 'yin-yang', pages: [['almanac', 'Hoàng đạo'], ['tuvi', 'Tử vi'], ['tutru', 'Tứ trụ'], ['tarot', 'Tarot']] },
+  { id: 'money', name: 'Tiền', art: 'wallet', pages: [['expense', 'Thu chi'], ['budget', 'Ngân sách'], ['wallet', 'Ví, nợ'], ['finance', 'Mục tiêu'], ['advice', 'Cố vấn']] },
+  { id: 'fate', name: 'Vận mệnh', art: 'yin-yang', pages: [['luan', 'Luận giải'], ['almanac', 'Hoàng đạo'], ['natal', 'Bản đồ sao'], ['tuvi', 'Tử vi'], ['tutru', 'Tứ trụ'], ['tarot', 'Tarot']] },
 ];
 const groupOf = (sec) => GROUPS.find((g) => g.pages.some(([id]) => id === sec));
 const hueOf = (sec) => peek('settings')?.hues?.[sec] ?? SECTIONS[sec][1];
@@ -252,7 +252,9 @@ async function uploadImage(file, size = 1400) {
   if (!file || !file.type.startsWith('image/')) { toast('File này không phải ảnh.'); return null; }
   try {
     let blob = file;
-    if (file.type !== 'image/gif') {
+    // Ảnh động (GIF, WEBP, PNG động) gửi nguyên file, vẽ lại qua canvas sẽ mất chuyển động
+    const top = file.type === 'image/webp' || file.type === 'image/png' ? new TextDecoder('latin1').decode(await file.slice(0, 4096).arrayBuffer()) : '';
+    if (file.type !== 'image/gif' && !/ANIM|acTL/.test(top)) {
       const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
       const k = Math.min(1, size / Math.max(bmp.width, bmp.height));
       const c = h('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
@@ -373,7 +375,7 @@ const goto = (sec, y, m) => { if (y) ui.y = y; if (m) ui.m = m; saveUi(); if (se
 
 /* ---------- Chuyển cảnh ----------
    morph(từ, cập nhật, tới): phần tử cũ biến hình thành phần tử mới. Trình duyệt không hỗ trợ hoặc máy tắt chuyển động thì chỉ cập nhật. */
-const still = () => document.body.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const still = () => document.body.dataset.motion === 'off';
 function morph(from, update, to, dir = '') {
   if (!document.startViewTransition || document.hidden || still()) { update(); return; }
   const name = (el, v) => { if (el) el.style.viewTransitionName = v; };
@@ -437,6 +439,7 @@ h('button', { type: 'button', class: 'swatch', 'aria-label': 'Giao diện', oncl
   scrollTo(0, y);
   drawn = sec;
   drawnDay = JSON.stringify(today());
+  if (!same) { Motion.enter(page); page.querySelector('.seg [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   showSaveState();
 }
 
@@ -490,7 +493,7 @@ async function boot() {
     document.getElementById('page').replaceChildren(h('p', { class: 'empty' }, 'Không đọc được dữ liệu. Mở start-planner.bat rồi tải lại trang này.'));
     return;
   }
-  wireTips();
+  wireTips(); Motion.wire();
   addEventListener('hashchange', () => { document.querySelectorAll('dialog').forEach((d) => d.close()); navigate(); });
   // Lấy dữ liệu mới khi máy khác vừa sửa, hoặc sang ngày mới. Đang gõ dở thì chờ
   let typed = 0;

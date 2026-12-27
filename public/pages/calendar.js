@@ -270,7 +270,7 @@
         },
       }), { kind: 'month-open' });
       const box = h('section', { class: `month-day${w % 6 === 0 ? ' weekend' : ''}${isNow ? ' today' : ''}`, 'aria-label': `${WEEKDAYS[w]} ${d}/${m}${isNow ? ', hôm nay' : ''}`, tabindex: isNow ? -1 : null },
-        h('header', {}, h('strong', { class: 'month-num' }, d), h('span', { class: 'month-wd' }, WEEKDAYS[w]), Diary.entry(y, m, d).mood ? h('span', { class: 'month-mood', title: Diary.mood(Diary.entry(y, m, d).mood)[2] }, Diary.mood(Diary.entry(y, m, d).mood)[1]) : null, expand),
+        h('header', {}, h('strong', { class: 'month-num' }, d), h('span', { class: 'month-wd' }, WEEKDAYS[w]), Diary.entry(y, m, d).mood ? h('span', { class: 'month-mood', title: Diary.mood(Diary.entry(y, m, d).mood)?.[2] }, Diary.faceOf(Diary.entry(y, m, d))) : null, expand),
         Fate.chip(y, m, d, birth),
         filled(event) && h('button', { type: 'button', class: 'month-event', title: `${event}\n(mở Yearly Overview)`, onclick: () => goto('overview', y) }, h('span', {}, event)),
         dayEditor(y, m, d, {

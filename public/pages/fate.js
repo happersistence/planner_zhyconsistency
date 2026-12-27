@@ -43,12 +43,15 @@ const Fate = (() => {
     const cur = p.hour == null ? '' : p.hour === 23 || p.hour === 0 ? String(p.hour) : String(Math.floor((p.hour + 1) / 2) * 2);
     const hour = h('select', {}, HOURS.map(([v, t]) => h('option', { value: v, selected: v === cur }, t)));
     const gender = h('select', {}, [['', 'Chưa chọn'], ['nam', 'Nam'], ['nữ', 'Nữ']].map(([v, t]) => h('option', { value: v, selected: v === (p.gender || '') }, t)));
+    const time = h('input', { type: 'time', value: p.time || '', onchange: () => { if (!time.value) return; const n = Number(time.value.slice(0, 2)); hour.value = n === 23 || n === 0 ? String(n) : String(Math.floor((n + 1) / 2) * 2); } });
+    hour.addEventListener('change', () => { time.value = ''; });
+    const place = h('select', {}, [['', 'Chưa chọn'], ...Object.keys(Astro.PLACES).map((k) => [k, k])].map(([v, t]) => h('option', { value: v, selected: v === (p.place || '') }, t)));
     const field = (label, el) => h('label', { class: 'fate-field' }, h('span', {}, label), el);
-    const d = dialog('Ngày giờ sinh', field('Tên', name), field('Ngày sinh (dương lịch)', birth), field('Giờ sinh', hour), field('Giới tính (để lập lá số)', gender), h('p', { class: 'muted' }, 'Chỉ lưu trên máy này.'),
+    const d = dialog('Ngày giờ sinh', field('Tên', name), field('Ngày sinh (dương lịch)', birth), field('Giờ sinh đúng tới phút (nếu nhớ)', time), field('Hoặc chọn canh giờ', hour), field('Nơi sinh (cho bản đồ sao)', place), field('Giới tính (để lập lá số)', gender), h('p', { class: 'muted' }, 'Chỉ lưu trên máy này.'),
       h('footer', {}, btn('Huỷ', () => d.close()), btn('Lưu', () => {
         if (!birth.value || !birth.validity.valid) { toast('Ngày sinh chưa đúng.'); birth.focus(); return; }
         const doc = get('profile');
-        Object.assign(doc, { name: name.value.trim(), birth: birth.value, hour: hour.value === '' ? null : Number(hour.value), gender: gender.value || null });
+        Object.assign(doc, { name: name.value.trim(), birth: birth.value, time: time.value || null, place: place.value || null, hour: time.value ? Number(time.value.slice(0, 2)) : hour.value === '' ? null : Number(hour.value), gender: gender.value || null });
         save('profile'); d.close(); render();
       }, { kind: 'primary' })));
   }
@@ -75,6 +78,7 @@ const Fate = (() => {
           Array.from({ length: (dow(y, m, 1) + 6) % 7 }, () => h('div')), cells),
         h('p', { class: 'fate-key muted' }, h('i', { class: 'hd' }), 'hoàng đạo', h('i'), 'hắc đạo. Số nhỏ là ngày âm lịch.')),
         side),
+      Fate.picker(),
       c ? null : h('section', { class: 'card fate-ask' }, h('p', {}, 'Nhập ngày giờ sinh để lịch xét thêm phần hợp với riêng bạn, rồi xem được lá số Tử vi và Tứ trụ.'), btn('Nhập ngày sinh', editProfile, { kind: 'primary' })),
       h('p', { class: 'muted' }, 'Lịch theo phong tục, xem cho vui và tham khảo. Đừng hoãn khám bệnh hay việc gấp vì ngày xấu.'));
   };
@@ -84,12 +88,14 @@ const Fate = (() => {
     const { face, drawnOn } = TarotPage;
     const { y, m, d } = today(), x = day(y, m, d), r = drawnOn(y, m, d), k = r && Tarot.card(r.card);
     const open = (sec) => h('a', { href: `#/${sec}`, 'aria-label': `Mở ${SECTIONS[sec][0]}`, onclick: () => { ui.y = y; ui.m = m; saveUi(); } }, r || sec === 'almanac' ? 'Mở' : 'Rút lá', icon('right'));
+    const lc = Luan.charts(peek('profile')), now = lc && Luan.today(lc, y, m, d);
     return h('div', { class: 'home-fate' },
+      now ? h('section', { class: 'home-panel lu-home', 'data-sec': 'luan', style: { '--h': hueOf('luan') } }, h('header', {}, h('h2', {}, now.title), h('a', { href: '#/luan', 'aria-label': 'Mở Luận giải Đông Tây' }, 'Mở', icon('right'))), h('p', {}, now.lines[0]), h('p', { class: 'muted' }, `Giờ đẹp: ${now.best}.`)) : null,
       h('section', { class: 'home-panel', 'data-sec': 'almanac', style: { '--h': hueOf('almanac') } }, h('header', {}, h('h2', {}, 'Hôm nay ngày gì'), open('almanac')),
         h('div', { class: 'row' }, badge(x), h('span', { class: 'muted' }, `Âm lịch ${lunarText(x.lunar)}, ngày ${x.day}`)),
         h('p', {}, h('b', {}, 'Nên: '), x.todo.slice(0, 3).join('; ')), x.avoid.length ? h('p', {}, h('b', {}, 'Tránh: '), x.avoid.slice(0, 3).join('; ')) : null),
       h('section', { class: 'home-panel', 'data-sec': 'tarot', style: { '--h': hueOf('tarot') } }, h('header', {}, h('h2', {}, 'Tarot hôm nay'), open('tarot')),
         k ? h('div', { class: 'tarot-mini' }, face(r.card, r.rev, true), h('div', {}, h('strong', {}, `${k.en}${r.rev ? ' (ngược)' : ''}`), h('p', {}, (r.rev ? k.down : k.up)[1]))) : h('p', { class: 'muted' }, 'Bạn chưa rút lá cho hôm nay.')));
   }
-  return { chart, chip, homeStrip, editProfile };
+  return { chart, chip, homeStrip, editProfile, openDay };
 })();

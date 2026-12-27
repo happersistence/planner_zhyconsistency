@@ -239,7 +239,7 @@ const Almanac = (() => {
       return { chi: CHI[chi], from: mod(chi * 2 - 1, 24), to: chi * 2 + 1, god: g, good: !!ok, own: !ok || !c ? 0 : r === 'xung' ? -1 : c.fit[CHI_HANH[chi]] > 0 || r === 'lục hợp' || r === 'tam hợp' ? 1 : 0 };
     });
     return { lunar: al, day: name(p), month: name(month), year: name(year), lunarYear: `${CAN[mod(al.y - 4, 10)]} ${CHI[mod(al.y - 4, 12)]}`, term: TIET[INT(L / 15)], god, good: !!good, truc: truc[0],
-      tamNuong, nguyetKy, theme, clash, score, label, level, reasons: reasons.filter(([x]) => x), todo: todo.slice(0, 4).map((a) => ACT[a]), avoid: avoid.map((a) => ACT[a]), hours };
+      tamNuong, nguyetKy, theme, clash, score, label, level, reasons: reasons.filter(([x]) => x), yes: [...truc[2], ...yes], no: [...new Set([...no, ...truc[3]])], todo: todo.slice(0, 4).map((a) => ACT[a]), avoid: avoid.map((a) => ACT[a]), hours };
   }
   return { CAN, CHI, HANH, CHI_HANH, TANG, THAN, name, lunar, chart, day, tenGod, luck, dayPalace, relation };
 })();

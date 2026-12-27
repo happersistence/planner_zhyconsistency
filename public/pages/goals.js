@@ -1,20 +1,6 @@
 'use strict';
-/* Year in Review, Yearly Goals, Financial Goals */
+/* Yearly Goals, Financial Goals */
 {
-  /* ---------- Year in Review ---------- */
-  const REVIEW = [
-    ['highlights', "Past Year's Highlights", 'Những khoảnh khắc, thành quả, chuyến đi, người đã gặp đáng nhớ nhất trong năm'],
-    ['takeaways', 'Takeaways', 'Năm qua dạy mình điều gì? Điều gì nên giữ, điều gì nên bỏ?'],
-    ['reflection', 'Reflection', 'Mình đã thay đổi thế nào? Muốn nhắn gì cho bản thân năm tới?'],
-  ];
-  PAGES.review = () => {
-    const key = `review/${ui.y}`;
-    const doc = get(key, () => ({ highlights: '', takeaways: '', reflection: '' }));
-    return h('div', { class: 'review-grid' }, REVIEW.map(([id, title, placeholder]) => h('section', { class: `review-${id}` },
-      h('h2', {}, title),
-      autoText(doc[id], (v) => { doc[id] = v; save(key); }, { label: title, placeholder, class: 'auto review-paper' }))));
-  };
-
   /* ---------- Yearly Goals ---------- */
   // Sửa thanh tại chỗ thay vì tạo lại, để có chuyển động khi tick
   const setBar = (bar, p) => {

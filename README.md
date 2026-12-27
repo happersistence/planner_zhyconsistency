@@ -29,3 +29,19 @@ trong repo. Các máy không tự đồng bộ dữ liệu với nhau.
 - **Nhật ký**: mỗi ngày đăng nhiều bài, có giờ, ảnh, nhãn, bình luận và cảm xúc cho bài, từng dòng, từng bình luận. Bài hôm nay hiện ở Tổng quan và ở ô ngày của New Month Things.
 - **Hiệu ứng**: chuyển cảnh biến hình, icon nền và kính trong. Đổi mức hoặc tắt ở Giao diện, mục Chuyển động.
 - Các font trong `public/fonts` (trừ Inter): giấy phép SIL OFL, xem `public/fonts/OFL-LICENSE.txt`.
+
+## Thêm hình, sticker, hiệu ứng của bạn
+
+Vào **Giao diện** (góc phải mỗi trang), thêm bằng nút trong từng mục rồi bấm **Tất cả trang** hoặc **Chỉ trang này** để lưu.
+
+| Loại | File nhận | Gợi ý |
+|---|---|---|
+| Sticker | PNG hoặc WEBP nền trong, GIF, Lottie `.json` | khoảng 300 đến 500 px |
+| Hình nền | JPG, PNG, WEBP | ngang từ 1920 px, ít chi tiết ở giữa |
+| Font | TTF, OTF, WOFF2 | phải có dấu tiếng Việt |
+
+- **Dọn ảnh và file thừa** (cuối hộp Giao diện) xoá hẳn file khỏi máy, không lấy lại được.
+- **Chỉnh số tiền** ở Sổ thu chi: sửa số dư, ghi phần lệch, hoặc tính lại từ đầu.
+- **Luận giải Đông Tây** ghép Tử vi, Tứ trụ và bản đồ sao. Cần giờ sinh và nơi sinh để có cung mọc. Vị trí sao tính bằng
+  [Astronomy Engine](https://github.com/cosinekitty/astronomy) (MIT) ngay trên máy. Lời luận để tham khảo.
+- Sticker động chạy bằng [lottie-web](https://github.com/airbnb/lottie-web) (MIT).

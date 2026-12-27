@@ -96,6 +96,9 @@ const SECTION_ART = {
   content: ["video-camera","megaphone","device-mobile-camera","film-slate","heart"],
   syllabus: ["graduation-cap","books","pencil-line","note","lightbulb"],
   study: ["timer","headphones","book-open-text","coffee","student"],
+  advice: ["lightbulb","piggy-bank","coins","chart-line-up","receipt"],
+  luan: ["yin-yang","star","moon-stars","flower-lotus","sparkle"],
+  natal: ["star","moon-stars","sun-horizon","sparkle","compass"],
   tuvi: ["moon-stars","star","sparkle","yin-yang","cloud"],
   tutru: ["yin-yang","flower-lotus","sun-horizon","mountains","drop"],
   budget: ["piggy-bank","receipt","coins","credit-card","chart-line-up"],
@@ -110,6 +113,3 @@ function svgIcon(cls, layers) {
 }
 const icon = (name) => svgIcon('ico', [ICONS[name]]);
 const art = (name, cls = '', style = '') => { const s = svgIcon(`art ${cls}`, [ART[name][0], ART[name][cls === 'mini' ? 1 : 2]]); s.style.cssText = style; return s; };
-/* Rải icon: [trái %, trên %, cỡ px, độ nghiêng, lớp xa (nhoè)] */
-const SPOTS = [[72, -4, 320, 12, 0], [88, 42, 250, -14, 0], [44, 66, 290, 10, 0], [-3, 72, 240, -16, 0], [54, 24, 150, -10, 1], [24, 36, 170, 14, 1], [74, 78, 190, 16, 1], [-4, 22, 200, 10, 1], [40, 4, 90, -18, 1], [93, 14, 90, 20, 1]];
-const scatter = (names) => SPOTS.map(([x, y, size, r, far], i) => art(names[i % names.length], far ? 'far' : '', `left:${x}%;top:${y}%;width:${size}px;rotate:${r}deg`));

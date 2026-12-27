@@ -28,7 +28,7 @@ const Look = (() => {
   const loaded = new Set();
   const famOf = (k) => { const x = mine().find((f) => f.url === k); if (!x) return (FONTS[k] || FONTS.inter)[1];
     const fam = `Own ${k.slice(9, 29)}`; if (!loaded.has(fam)) { loaded.add(fam); const f = new FontFace(fam, `url("${k}")`, { display: 'swap' }); document.fonts.add(f); f.load().catch(() => {}); } return `'${fam}', 'Planner Inter'`; };
-  const BASE = { wall: { k: 'mesh' }, walls: {}, icons: 2, solid: 80, radius: 20, font: 'inter', head: '', hand: '', motion: 'on', dark: 'off', wash: 30, blur: 0 };
+  const BASE = { wall: { k: 'mesh' }, icons: 2, tint: 'white', size: 1, stick: 'icon', fx: 'glow', solid: 80, radius: 20, font: 'inter', head: '', hand: '', motion: 'on', dark: 'off', wash: 30, blur: 0 };
   /* Bộ có sẵn: chọn một lần đổi hết */
   const THEMES = {
     'Pastel icon': {},
@@ -42,28 +42,44 @@ const Look = (() => {
     'Đêm sao': { wall: { k: 'night' }, icons: 1, solid: 66, radius: 22, dark: 'on' },
     'Tối giản': { wall: { k: 'plain' }, icons: 0, solid: 100, radius: 18 },
   };
-  const get_ = () => ({ ...BASE, ...peek('settings')?.look });
-  const wallOf = (g) => { const l = get_(); return l.walls?.[g.id] || l.wall; };
-  const isDark = () => { const d = get_().dark; return d === 'on' || (d === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); };
+  /* settings.look = chung cho mọi trang; settings.looks[trang] = bản riêng của một trang. draft = bản đang thử trong hộp Giao diện, chưa lưu */
+  let draft = null;
+  const lookOf = (sec) => { if (draft?.sec === sec) return draft.l; const s = peek('settings') || {}, { walls, ...l } = s.look || {}, w = walls?.[groupOf(sec).id]; return { ...BASE, ...l, ...(w ? { wall: w } : {}), ...s.looks?.[sec] }; };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const isDark = (l) => l.dark === 'on' || (l.dark === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   const bgOf = (w) => (w.k === 'img' ? `url("${w.url}") center / cover no-repeat` : WALLS[w.k]?.[1]);
+
+  /* Rải sticker: lưới lệch cố định để không dồn cụm; hàng chẵn trôi gần, hàng lẻ trôi xa */
+  function doodles(sec, l) {
+    const own = peek('settings')?.stickers || [], names = SECTION_ART[sec], phone = innerWidth < 700, cols = phone ? 3 : 6, rows = phone ? 6 : 4, layers = [h('div', { class: 'layer' }), h('div', { class: 'layer' })];
+    const src = l.stick === 'mine' && own.length ? own : l.stick === 'mix' && own.length ? null : names, rnd = (i, k) => { const v = Math.sin((i + 1) * 12.9898 * k) * 43758.5453; return v - Math.floor(v); };
+    for (let i = 0; i < cols * rows; i++) {
+      const c = i % cols, r = Math.floor(i / cols), x = ((c + 0.12 + rnd(i, 1) * 0.6) / cols) * 100, y = ((r + 0.1 + rnd(i, 2) * 0.6) / rows) * 100, z = (34 + rnd(i, 3) * 34) * l.size;
+      const pick = src ? src[i % src.length] : i % 2 ? own[(i >> 1) % own.length] : names[(i >> 1) % names.length], style = `left:${x}%;top:${y}%;width:${z}px;rotate:${rnd(i, 4) * 44 - 22}deg;--t:${7 + rnd(i, 5) * 8}s;--w:${-rnd(i, 6) * 12}s`;
+      layers[(c + r) % 2].append(pick[0] === '/' ? Motion.sticker(pick, 'stk', style) : art(pick, 'doo', style));
+    }
+    return h('div', { class: `icons i${l.icons} ${l.tint}` }, layers);
+  }
 
   let shown = '';
   function apply(sec) {
-    const l = get_(), g = groupOf(sec), w = wallOf(g), b = document.body, scene = document.getElementById('scene');
-    b.classList.toggle('dark', isDark());
+    const l = lookOf(sec), w = l.wall, b = document.body, scene = document.getElementById('scene');
+    b.classList.toggle('dark', isDark(l));
     b.classList.toggle('see', l.solid < 97);
-    b.dataset.wall = w.k; b.dataset.motion = l.motion;
+    b.dataset.wall = w.k; b.dataset.motion = l.motion === 'auto' ? (reduced.matches ? 'off' : 'on') : l.motion;
+    b.style.setProperty('--h', l.hue ?? hueOf(sec));
     b.style.setProperty('--op', `${l.solid}%`);
     b.style.setProperty('--r', `${l.radius}px`);
     for (const [v, k] of [['--body', l.font], ['--display', l.head || l.font], ['--hand', l.hand || l.font]]) b.style.setProperty(v, `${famOf(k)}, 'Segoe UI', system-ui, sans-serif`);
-    const now = JSON.stringify([sec, w, l.icons, l.wash, l.blur]);
+    const now = JSON.stringify([sec, w, l.icons, l.tint, l.size, l.stick, l.fx, b.dataset.motion, l.stick === 'icon' ? 0 : peek('settings')?.stickers, l.wash, l.blur]);
     if (now === shown) return;
     shown = now;
     const bg = bgOf(w);
     scene.replaceChildren(
       ...(bg ? [h('div', { class: 'wall', style: { background: bg, filter: w.k === 'img' && l.blur ? `blur(${l.blur}px)` : '' } })] : []),
       ...(w.k === 'img' ? [h('div', { class: 'wash', style: { opacity: l.wash / 100 } })] : []),
-      ...(l.icons ? [h('div', { class: `icons i${l.icons}` }, scatter(SECTION_ART[sec]))] : []));
+      ...(l.icons ? [doodles(sec, l)] : []));
+    Motion.particles(scene, Motion.on() ? l.fx : '');
   }
 
   /* Chữ có dấu nào font không có thì máy mượn font khác: đo bề rộng với hai font dự phòng khác nhau để biết */
@@ -80,64 +96,105 @@ const Look = (() => {
     } catch { toast('Không đọc được font này. Dùng file .ttf, .otf hoặc .woff2, và khởi động lại planner nếu vừa cập nhật.'); return null; }
   }
 
+  /* Ảnh, sticker, font tự thêm: xoá khỏi danh sách; file nằm lại cho tới khi dọn ở mục Dọn dẹp */
+  const lib = (key) => peek('settings')?.[key] || [];
+  const dropItem = (key, test) => { const s = get('settings'); s[key] = lib(key).filter((x) => !test(x)); save('settings'); };
+  const x_ = (label, run) => h('button', { type: 'button', class: 'look-x', 'aria-label': label, title: label, onclick: (e) => { e.stopPropagation(); run(); } }, icon('close'));
+
   let role = 'all';
   function open(sec) {
-    const g = groupOf(sec);
-    let only = !!get_().walls?.[g.id];
-    const set = (patch) => { const s = get('settings'); s.look = { ...get_(), ...patch }; save('settings'); apply(sec); body.refresh(); };
-    const setWall = (w) => { const l = get_(); if (only) set({ walls: { ...l.walls, [g.id]: w } }); else { const walls = { ...l.walls }; delete walls[g.id]; set({ wall: w, walls }); } };
-    const photos = () => peek('settings')?.photos || [];
-    const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
-      const u = await uploadImage(file.files[0], 2400); file.value = '';
-      if (!u) return;
-      const s = get('settings'); s.photos = [u, ...photos().filter((x) => x !== u)].slice(0, 12);
-      setWall({ k: 'img', url: u });
-    } });
-    const fontFile = h('input', { type: 'file', accept: '.ttf,.otf,.woff,.woff2', hidden: true, onchange: async () => { const u = await uploadFont(fontFile.files[0]); fontFile.value = ''; if (u) set(role === 'all' ? { font: u, head: '', hand: '' } : { [role]: u }); } });
-    const range = (label, key, min, max, step, unit) => {
-      const out = h('span', { class: 'num muted' }, `${get_()[key]}${unit}`);
-      return h('label', { class: 'look-range' }, h('span', {}, label), h('input', { type: 'range', min, max, step, value: get_()[key],
-        oninput: (e) => { const s = get('settings'); s.look = { ...get_(), [key]: Number(e.target.value) }; out.textContent = `${e.target.value}${unit}`; save('settings'); apply(sec); } }), out);
+    const g = groupOf(sec), first = JSON.stringify(lookOf(sec)), pageName = g.pages.find(([id]) => id === sec)[1];
+    draft = { sec, l: JSON.parse(first) };
+    let saved = false;
+    const show = () => { apply(sec); d.style.setProperty('--h', draft.l.hue ?? hueOf(sec)); };
+    const set = (patch) => { Object.assign(draft.l, patch); show(); body.refresh(); };
+    const setWall = (w) => set({ wall: w });
+    const undoable = (msg, fn) => { const before = structuredClone(get('settings')); fn(get('settings')); save('settings'); saved = true; d.close(); toast(msg, { label: 'Hoàn tác', run: () => { db.settings = before; save('settings'); render(); } }); };
+    const keepPage = () => undoable(`Đã lưu giao diện cho trang ${pageName}.`, (s) => { const { hue, ...l } = draft.l; (s.looks ??= {})[sec] = l; if (hue != null) (s.hues ??= {})[sec] = hue; });
+    const keepAll = () => undoable('Đã lưu cho tất cả trang.', (s) => { const { hue, ...l } = draft.l; s.look = l; delete s.looks; if (hue != null) s.hues = Object.fromEntries(Object.keys(SECTIONS).map((k) => [k, hue])); });
+    const picker = (accept, run) => { const f = h('input', { type: 'file', accept, multiple: true, hidden: true, onchange: async () => { const fs = [...f.files]; f.value = ''; await run(fs); } }); return f; };
+    const add = (key, u, max) => { const s = get('settings'); s[key] = [u, ...lib(key).filter((x) => x !== u)].slice(0, max); save('settings'); };
+    const file = picker('image/*', async (fs) => { for (const f of fs) { const u = await uploadImage(f, 2400); if (u) { add('photos', u, 24); setWall({ k: 'img', url: u }); } } });
+    const stickFile = picker('image/*,.json', async (fs) => { let n = 0; for (const f of fs) { const u = /\.json$/i.test(f.name) ? await uploadLottie(f) : await uploadImage(f, 400); if (u) { add('stickers', u, 40); n++; } } if (n) set({ stick: draft.l.stick === 'icon' ? 'mine' : draft.l.stick, icons: draft.l.icons || 2 }); });
+    const fontFile = picker('.ttf,.otf,.woff,.woff2', async (fs) => { const u = await uploadFont(fs[0]); if (u) set(role === 'all' ? { font: u, head: '', hand: '' } : { [role]: u }); });
+    const range = (label, key, min, max, step, unit, fmt = (v) => v) => {
+      const out = h('span', { class: 'num muted' }, `${fmt(draft.l[key])}${unit}`);
+      return h('label', { class: 'look-range' }, h('span', {}, label), h('input', { type: 'range', min, max, step, value: draft.l[key], oninput: (e) => { draft.l[key] = Number(e.target.value); out.textContent = `${fmt(draft.l[key])}${unit}`; show(); } }), out);
     };
-    const seg = (label, key, opts) => h('div', { class: 'look-row' }, h('span', {}, label), h('div', { class: 'pick', role: 'group', 'aria-label': label }, opts.map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(get_()[key] === v), onclick: () => set({ [key]: v }) }, t))));
+    const seg = (label, key, opts) => h('div', { class: 'look-row' }, h('span', {}, label), h('div', { class: 'pick wrap', role: 'group', 'aria-label': label }, opts.map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(draft.l[key] === v), onclick: () => set({ [key]: v }) }, t))));
+    const part = (title, open_, ...kids) => { const el = h('details', { class: 'look-part', open: parts[title] ?? open_, ontoggle: () => { parts[title] = el.open; } }, h('summary', {}, title), h('div', { class: 'stack' }, ...kids)); return el; };
     const body = live(() => {
-      const l = get_(), w = wallOf(g), same_ = (t) => same({ ...BASE, ...t }, { ...l, walls: {} }) && !Object.keys(l.walls || {}).length;
-      const wallBtn = (x, name) => h('button', { type: 'button', class: 'look-wall', 'aria-pressed': String(same(x, w)), 'aria-label': `Hình nền ${name}`, onclick: () => setWall(x) },
-        h('i', { style: { background: bgOf(x) || 'linear-gradient(120deg, oklch(0.93 0.05 var(--h)), oklch(0.87 0.09 var(--h)) 60%, oklch(0.88 0.08 calc(var(--h) + 40)))' } }), h('span', {}, name));
+      const l = draft.l, w = l.wall, core = ({ hue, ...x }) => x, hue = l.hue ?? hueOf(sec);
+      const wallBtn = (x, name, del) => h('span', { class: 'look-cell' }, h('button', { type: 'button', class: 'look-wall', 'aria-pressed': String(same(x, w)), 'aria-label': `Hình nền ${name}`, onclick: () => setWall(x) },
+        h('i', { style: { background: bgOf(x) || 'linear-gradient(120deg, oklch(0.93 0.05 var(--h)), oklch(0.87 0.09 var(--h)) 60%, oklch(0.88 0.08 calc(var(--h) + 40)))' } }), h('span', {}, name)), del);
+      const themeBtn = (name, t, del) => { const x = { ...BASE, ...t }; return h('span', { class: 'look-cell' }, h('button', { type: 'button', class: `look-theme${x.dark === 'on' ? ' night' : ''}`, 'aria-pressed': String(same(core(x), core(l))), style: { background: bgOf(x.wall) && bgOf(x.wall) !== 'none' ? bgOf(x.wall) : 'var(--mid)' }, onclick: () => { const h_ = t.hue ?? l.hue; draft.l = { ...x }; if (h_ != null) draft.l.hue = h_; set({}); } },
+        h('span', { style: { fontFamily: famOf(x.head || x.font), borderRadius: `${x.radius / 2}px`, '--op': `${x.solid}%` } }, name)), del); };
+      const name = h('input', { type: 'text', placeholder: 'Đặt tên bộ này', 'aria-label': 'Tên bộ giao diện', maxlength: 24 });
       return [
-        h('h3', {}, 'Bộ có sẵn'),
-        h('div', { class: 'look-themes' }, Object.entries(THEMES).map(([name, t]) => { const x = { ...BASE, ...t };
-          return h('button', { type: 'button', class: `look-theme${x.dark === 'on' ? ' night' : ''}`, 'aria-pressed': String(same_(t)), style: { background: bgOf(x.wall) && bgOf(x.wall) !== 'none' ? bgOf(x.wall) : 'var(--mid)' }, onclick: () => { only = false; set({ ...BASE, ...t }); } },
-            h('span', { style: { fontFamily: famOf(x.head || x.font), borderRadius: `${x.radius / 2}px`, '--op': `${x.solid}%` } }, name)); })),
-        h('h3', {}, 'Hình nền'),
-        h('div', { class: 'pick', role: 'group', 'aria-label': 'Áp dụng hình nền cho' }, [[false, 'Mọi trang'], [true, `Chỉ nhóm ${g.name}`]].map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(only === v), onclick: () => { only = v; if (v) setWall(w); else setWall(w); } }, t))),
-        h('div', { class: 'look-walls' },
-          h('button', { type: 'button', class: 'look-wall look-add', onclick: () => file.click() }, h('i', {}, icon('image')), h('span', {}, 'Ảnh của bạn')),
-          photos().map((u, i) => wallBtn({ k: 'img', url: u }, `Ảnh ${i + 1}`)), Object.entries(WALLS).map(([k, [name]]) => wallBtn({ k }, name))),
-        w.k === 'img' && [range('Phủ nhạt ảnh', 'wash', 0, 85, 5, '%'), range('Làm mờ ảnh', 'blur', 0, 30, 2, 'px'),
-          btn('Bỏ ảnh này khỏi danh sách', () => { const s = get('settings'); s.photos = photos().filter((u) => u !== w.url); setWall({ k: 'mesh' }); }, { ico: 'trash', kind: 'small' })],
-        seg('Icon chìm', 'icons', [[0, 'Tắt'], [1, 'Nhẹ'], [2, 'Vừa'], [3, 'Rõ']]),
-        h('h3', {}, 'Thẻ và chữ'),
-        range('Thẻ đặc hay trong', 'solid', 40, 100, 5, '%'), range('Bo góc', 'radius', 4, 32, 2, 'px'),
-        h('h3', {}, 'Font'),
-        h('div', { class: 'look-themes' }, PAIRS.map(([name, head, font, hand]) => h('button', { type: 'button', class: 'look-font', 'aria-pressed': String(l.head === head && l.font === font && l.hand === hand), onclick: () => set({ head, font, hand }) }, h('b', { style: { fontFamily: famOf(head) } }, name), h('small', {}, `${FONTS[head][0]}${font === head ? '' : ` + ${FONTS[font][0]}`}`)))),
-        h('div', { class: 'pick wrap', role: 'group', 'aria-label': 'Đổi font cho' }, [['all', 'Cả trang'], ['head', 'Tiêu đề'], ['font', 'Nội dung'], ['hand', 'Nhật ký']].map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(role === v), onclick: () => { role = v; body.refresh(); } }, t))),
-        h('div', { class: 'look-fonts' }, [...mine().map((f) => [f.url, f.name, 'Font của bạn']), ...Object.entries(FONTS).map(([k, [t, , fancy]]) => [k, t, fancy ? 'Có nét thanh đậm' : ''])].map(([k, t]) => { const on = role === 'all' ? l.font === k && !l.head && !l.hand : (l[role] || l.font) === k;
-          return h('button', { type: 'button', class: 'look-font', 'aria-pressed': String(on), onclick: () => set(role === 'all' ? { font: k, head: '', hand: '' } : { [role]: k }) }, h('b', { style: { fontFamily: famOf(k) } }, 'Nhật ký'), h('small', {}, t)); }),
-          h('button', { type: 'button', class: 'look-font', onclick: () => fontFile.click() }, h('b', {}, '+ Font của bạn'), h('small', {}, 'File .ttf, .otf, .woff2'))),
-        mine().some((f) => f.url === (role === 'all' ? l.font : l[role])) ? btn('Bỏ font này khỏi danh sách', () => { const u = role === 'all' ? l.font : l[role], s = get('settings'); s.fonts = mine().filter((f) => f.url !== u); set(Object.fromEntries(['font', 'head', 'hand'].filter((k) => l[k] === u).map((k) => [k, k === 'font' ? 'inter' : '']))); }, { ico: 'trash', kind: 'small' }) : null,
-        seg('Chế độ tối', 'dark', [['off', 'Tắt'], ['on', 'Bật'], ['auto', 'Theo máy']]),
-        seg('Chuyển động', 'motion', [['on', 'Sống động'], ['soft', 'Nhẹ'], ['off', 'Tắt']]),
-        h('h3', {}, `Màu nhóm ${g.name}`),
-        h('div', { class: 'look-hues' }, Object.entries(HUES).map(([name, hue]) => h('button', { type: 'button', style: { '--h': hue }, title: name, 'aria-label': name, 'aria-pressed': String(Math.round(hueOf(sec)) === hue), onclick: () => {
-          const hues = (get('settings').hues ??= {}); g.pages.forEach(([id]) => { hues[id] = hue; }); save('settings'); render(); d.style.setProperty('--h', hue); body.refresh();
-        } }))),
-        h('footer', {}, btn('Về mặc định', () => { only = false; set({ ...BASE }); }), btn('Xong', () => d.close(), { kind: 'primary' })),
+        part('Bộ giao diện', true, h('div', { class: 'look-themes' }, lib('themes').map((t) => themeBtn(t.name, t.look, x_(`Xoá bộ ${t.name}`, () => { dropItem('themes', (z) => z.id === t.id); body.refresh(); }))), Object.entries(THEMES).map(([n, t]) => themeBtn(n, t))),
+          h('form', { class: 'look-name', onsubmit: (e) => { e.preventDefault(); const n = name.value.trim(); if (!n) { name.focus(); return; } const s = get('settings'); (s.themes ??= []).unshift({ id: uid(), name: n, look: structuredClone(draft.l) }); save('settings'); body.refresh(); } }, name, h('button', { type: 'submit', class: 'btn small' }, 'Lưu thành bộ của tôi'))),
+        part('Hình nền', true, h('div', { class: 'look-walls' }, h('button', { type: 'button', class: 'look-wall look-add', onclick: () => file.click() }, h('i', {}, icon('image')), h('span', {}, 'Ảnh của bạn')),
+          lib('photos').map((u, i) => wallBtn({ k: 'img', url: u }, `Ảnh ${i + 1}`, x_(`Xoá ảnh ${i + 1}`, () => { dropItem('photos', (z) => z === u); if (w.url === u) setWall({ k: 'mesh' }); else body.refresh(); }))), Object.entries(WALLS).map(([k, [n]]) => wallBtn({ k }, n))),
+          w.k === 'img' && [range('Phủ nhạt ảnh', 'wash', 0, 85, 5, '%'), range('Làm mờ ảnh', 'blur', 0, 30, 2, 'px')]),
+        part('Sticker và hạt bay', true, seg('Độ rõ sticker', 'icons', [[0, 'Tắt'], [1, 'Nhẹ'], [2, 'Vừa'], [3, 'Rõ']]), seg('Màu', 'tint', [['white', 'Trắng doodle'], ['color', 'Theo màu trang']]), range('Cỡ sticker', 'size', 0.6, 2.4, 0.1, '%', (v) => Math.round(v * 100)),
+          lib('stickers').length ? seg('Dùng', 'stick', [['icon', 'Có sẵn'], ['mine', 'Của tôi'], ['mix', 'Trộn cả hai']]) : null,
+          h('div', { class: 'look-sticks' }, h('button', { type: 'button', class: 'look-stick add', onclick: () => stickFile.click() }, icon('plus'), h('small', {}, 'Thêm sticker')), lib('stickers').map((u) => h('span', { class: 'look-cell look-stick' }, Motion.sticker(u), x_('Xoá sticker này', () => { dropItem('stickers', (z) => z === u); set(lib('stickers').length ? {} : { stick: 'icon' }); })))),
+          h('p', { class: 'muted' }, 'Nhận PNG nền trong, WEBP, GIF động và Lottie (.json).'), seg('Hạt bay', 'fx', [['', 'Tắt'], ...Object.entries(Motion.FX).map(([k, [t]]) => [k, t])])),
+        part('Thẻ, màu, chuyển động', false, range('Thẻ đặc hay trong', 'solid', 40, 100, 5, '%'), range('Bo góc', 'radius', 4, 32, 2, 'px'), seg('Chế độ tối', 'dark', [['off', 'Tắt'], ['on', 'Bật'], ['auto', 'Theo máy']]),
+          seg('Chuyển động', 'motion', [['on', 'Sống động'], ['soft', 'Nhẹ'], ['off', 'Tắt'], ['auto', 'Theo máy']]), reduced.matches ? h('p', { class: 'muted' }, 'Máy bạn đang tắt hiệu ứng trong Windows. Planner vẫn chạy hiệu ứng, trừ khi chọn Tắt hoặc Theo máy.') : null,
+          h('div', { class: 'look-hues' }, Object.entries(HUES).map(([n, v]) => h('button', { type: 'button', style: { '--h': v }, title: n, 'aria-label': `Màu ${n}`, 'aria-pressed': String(Math.round(hue) === v), onclick: () => set({ hue: v }) })))),
+        part('Font', false, h('div', { class: 'look-themes' }, PAIRS.map(([n, head, font, hand]) => h('button', { type: 'button', class: 'look-font', 'aria-pressed': String(l.head === head && l.font === font && l.hand === hand), onclick: () => set({ head, font, hand }) }, h('b', { style: { fontFamily: famOf(head) } }, n), h('small', {}, `${FONTS[head][0]}${font === head ? '' : ` + ${FONTS[font][0]}`}`)))),
+          h('div', { class: 'pick wrap', role: 'group', 'aria-label': 'Đổi font cho' }, [['all', 'Cả trang'], ['head', 'Tiêu đề'], ['font', 'Nội dung'], ['hand', 'Nhật ký']].map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(role === v), onclick: () => { role = v; body.refresh(); } }, t))),
+          h('div', { class: 'look-fonts' }, [...mine().map((f) => [f.url, f.name, 1]), ...Object.entries(FONTS).map(([k, [t]]) => [k, t])].map(([k, t, own]) => { const on = role === 'all' ? l.font === k && !l.head && !l.hand : (l[role] || l.font) === k;
+            return h('span', { class: 'look-cell' }, h('button', { type: 'button', class: 'look-font', 'aria-pressed': String(on), onclick: () => set(role === 'all' ? { font: k, head: '', hand: '' } : { [role]: k }) }, h('b', { style: { fontFamily: famOf(k) } }, 'Nhật ký'), h('small', {}, t)),
+              own ? x_(`Xoá font ${t}`, () => { dropItem('fonts', (z) => z.url === k); set(Object.fromEntries(['font', 'head', 'hand'].filter((r) => l[r] === k).map((r) => [r, r === 'font' ? 'inter' : '']))); }) : null); }),
+          h('button', { type: 'button', class: 'look-font', onclick: () => fontFile.click() }, h('b', {}, '+ Font'), h('small', {}, 'File .ttf, .otf, .woff2')))),
+        h('div', { class: 'row' }, btn('Dọn ảnh và file thừa', () => { d.close(); Storage_.open(); }, { ico: 'trash', kind: 'small' }), btn('Về mặc định', () => { draft.l = structuredClone(BASE); set({}); }, { kind: 'small' })),
       ];
     }, 'stack look');
-    const d = dialog('Giao diện', body, file, fontFile);
+    const d = dialog(`Giao diện: ${pageName}`, body, file, fontFile, stickFile, h('footer', { class: 'look-foot' }, h('span', { class: 'muted' }, 'Đang xem thử. Lưu cho:'), btn('Tất cả trang', keepAll), btn('Chỉ trang này', keepPage, { kind: 'primary' })));
     d.classList.add('look-dialog');
+    d.addEventListener('close', () => { const l = draft.l, changed = JSON.stringify(l) !== first; draft = null; render(); if (saved || !changed) return;
+      toast('Chưa lưu nên đã trả về giao diện cũ.', { label: 'Lưu cho trang này', run: () => { const { hue, ...x } = l, s = get('settings'); (s.looks ??= {})[sec] = x; if (hue != null) (s.hues ??= {})[sec] = hue; save('settings'); render(); } }); });
   }
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => drawn && apply(section()));
+  const parts = {};
+  for (const q of ['(prefers-color-scheme: dark)', '(prefers-reduced-motion: reduce)']) matchMedia(q).addEventListener('change', () => drawn && apply(section()));
   return { apply, open };
+})();
+
+async function uploadLottie(file) {
+  try { const j = JSON.parse(await file.text()); if (!Array.isArray(j.layers) || !j.w) throw new Error();
+    const r = await fetch('/api/upload', { method: 'POST', body: file }), k = await r.json(); if (!r.ok) throw new Error(k.error); return k.url;
+  } catch { toast('File này không phải Lottie. Trên LottieFiles, chọn tải dạng Lottie JSON.'); return null; }
+}
+
+/* ---------- Dọn dẹp: mọi ảnh, font, sticker đã tải lên ---------- */
+const Storage_ = (() => {
+  const mb = (n) => (n > 1e6 ? `${(n / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  const PLACE = { month: 'Nhật ký', settings: 'Giao diện', vision: 'Vision Board', quest: 'Side Quest', content: 'Content', goals: 'Goals', money: 'Tiền', profile: 'Hồ sơ' };
+  const usedIn = (u) => Object.keys(db).filter((k) => JSON.stringify(db[k] ?? null).includes(u));
+  /* Gỡ mọi chỗ trỏ tới file đã xoá */
+  function scrub(x, u) {
+    if (Array.isArray(x)) { for (let i = x.length - 1; i >= 0; i--) if (x[i] === u || (isObj(x[i]) && x[i].url === u)) x.splice(i, 1); else if (isObj(x[i])) scrub(x[i], u); return; }
+    for (const [k, v] of Object.entries(x)) if (v === u) delete x[k]; else if (isObj(v)) { if (v.k === 'img' && v.url === u) x[k] = { k: 'mesh' }; else scrub(v, u); }
+  }
+  async function open() {
+    let files;
+    try { const r = await fetch('/api/uploads'); if (!r.ok) throw new Error(); files = (await r.json()).files; } catch { toast('Chưa đọc được danh sách file. Mở lại start-planner.bat rồi thử lại.'); return; }
+    const picked = new Set(), rows = files.map((f) => ({ ...f, url: `/uploads/${f.name}`, at: usedIn(`/uploads/${f.name}`) })).sort((a, b) => b.size - a.size), spare = (f) => !f.at.length && Date.now() - f.time > 6e5;
+    const remove = async () => {
+      const list = rows.filter((f) => picked.has(f.name)), used = list.filter((f) => f.at.length).length;
+      const c = dialog('Xoá hẳn các file này?', h('p', {}, `${list.length} file, ${mb(sum(list.map((f) => f.size)))}. ${used ? `${used} file đang được dùng, ảnh ở các chỗ đó cũng mất. ` : ''}Không lấy lại được.`), h('footer', {}, btn('Huỷ', () => c.close()), btn('Xoá hẳn', async () => {
+        c.close(); let gone = 0;
+        for (const f of list) { try { const r = await fetch(`/api/uploads/${f.name}`, { method: 'DELETE' }); if (!r.ok) continue; gone += f.size; f.at.forEach((k) => { scrub(db[k], f.url); save(k); }); rows.splice(rows.indexOf(f), 1); picked.delete(f.name); } catch { break; } }
+        body.refresh(); render(); toast(`Đã xoá, nhẹ bớt ${mb(gone)}.`);
+      }, { kind: 'primary' })));
+    };
+    const body = live(() => { const free = rows.filter(spare);
+      return [h('p', {}, h('b', {}, mb(sum(rows.map((f) => f.size)))), ` trong ${rows.length} file. `, free.length ? `${free.length} file không còn dùng ở đâu (${mb(sum(free.map((f) => f.size)))}).` : 'Không có file thừa.'),
+        h('div', { class: 'row' }, free.length ? btn('Chọn hết file thừa', () => { free.forEach((f) => picked.add(f.name)); body.refresh(); }, { kind: 'small' }) : null, picked.size ? btn(`Xoá ${picked.size} file đã chọn`, remove, { ico: 'trash', kind: 'small m-del' }) : null),
+        rows.length ? h('div', { class: 'sto-grid' }, rows.map((f) => { const pic = /\.(png|jpg|webp|gif)$/.test(f.name); return h('button', { type: 'button', class: 'sto', 'aria-pressed': String(picked.has(f.name)), onclick: () => { if (!picked.delete(f.name)) picked.add(f.name); body.refresh(); } }, pic ? h('img', { src: f.url, alt: '', loading: 'lazy' }) : h('i', {}, f.name.endsWith('.json') ? '🎞️' : 'Aa'), h('b', { class: 'num' }, mb(f.size)), h('small', {}, f.at.length ? [...new Set(f.at.map((k) => PLACE[k.split('/')[0]] || 'Đang dùng'))].join(', ') : 'Không dùng')); })) : null]; }, 'stack');
+    dialog('Dọn dẹp', body).classList.add('look-dialog');
+  }
+  return { open };
 })();
